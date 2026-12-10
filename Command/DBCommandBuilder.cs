@@ -1,6 +1,6 @@
 using System;
 
-namespace HS.DB.Command
+namespace HS.Database.Command
 {
     [Obsolete]
     public class DBCommandBuilder

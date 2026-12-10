@@ -1,7 +1,7 @@
 using System;
 using System.Data.Common;
 
-namespace HS.DB.Result
+namespace HS.Database.Result
 {
     public class DBResultSQL : DBResult
     {

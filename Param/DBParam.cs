@@ -1,7 +1,7 @@
 using System;
 using System.Data.Common;
 
-namespace HS.DB
+namespace HS.Database
 {
     public abstract class DBParam
     {

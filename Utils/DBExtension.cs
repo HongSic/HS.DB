@@ -1,6 +1,6 @@
-using HS.DB.Command;
+using HS.Database.Command;
 
-namespace HS.DB.Utils
+namespace HS.Database.Utils
 {
     public static class DBExtension
     {

@@ -1,7 +1,7 @@
 using System;
 using System.Data.Common;
 using System.Text;
-using HS.DB.Result;
+using HS.Database.Result;
 using HS.Utils.Text;
 using System.Collections.Generic;
 
@@ -240,49 +240,45 @@ namespace HS.Utils
         /// </summary>
         /// <param name="value"></param>
         /// <returns></returns>
-#if NET20
-        // .NET Framework 2.0 에는 dynamic 이 없다
-        public static string GetDBString(object value)
+        public static string GetDBString(object value) { return GetDBString(value, false); }
+        /// <summary>
+        /// 값을 SQL 글자로 만든다 (매개변수를 쓰지 않는 Unsafe 계열용 — 될 수 있으면 매개변수를 쓸 것).
+        /// 글자 값의 작은따옴표는 두 번 써서 막는다. 수는 문화권과 무관하게, 날짜는 24시간제로.
+        /// </summary>
+        /// <param name="value"></param>
+        /// <param name="EscapeBackslash">역슬래시도 두 번 쓴다 (MySQL / MariaDB 는 역슬래시가 탈출 문자)</param>
+        public static string GetDBString(object value, bool EscapeBackslash)
         {
-            if (value == null) return "null";
+            if (value == null || value is DBNull) return "null";
             var type = value.GetType();
-            if (IsTypeInteger(type) || IsTypeNumeric(type)) return System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
-            if (type == TYPE_ARRAY_BYTE || type == TYPE_LIST_BYTE)
-            {
-                StringBuilder sb = new StringBuilder("0x");
-                foreach (byte b in (IEnumerable<byte>)value) sb.AppendFormat("{0:X2}", b);
-                return sb.ToString();
-            }
-            string _value;
-            if (value is DateTime) _value = ((DateTime)value).ToString("yyyy-MM-dd hh:mm:ss.fff");
-            else if (value is DateTimeOffset) _value = ((DateTimeOffset)value).ToString("yyyy-MM-dd hh:mm:ss.fff");
-            else _value = value.ToString();
-            return $"'{_value}'";
-        }
-#else
-        public static string GetDBString(dynamic value)
-        {
-            if (value == null) return "null";
-            else
-            {
-                var type = value.GetType();
-                string _value;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
 
-                if (IsTypeInteger(type) || IsTypeNumeric(type)) return value.ToString();
-                else if (IsTypeDateTime(type)) _value = value.ToString("yyyy-MM-dd hh:mm:ss.fff");
-                else if (type == TYPE_ARRAY_BYTE || type == TYPE_LIST_BYTE)
-                {
-                    //_value = BitConverter.ToString(value).Replace("-", "");
-                    StringBuilder sb = new StringBuilder("0x");
-                    int Count = type == TYPE_ARRAY_BYTE ? value.Length : value.Count;
-                    for (int i = 0; i < Count; i++) sb.AppendFormat("{0:X2}", value[i]);
-                    return sb.ToString();
-                }
-                else if (type == TYPE_TIMESPAN) _value = value.ToString("hh:mm:ss.fff");
-                else _value = value.ToString();
-                return $"'{_value}'";
-            }
+            if (value is bool) return (bool)value ? "1" : "0";
+            if (IsTypeInteger(type) || IsTypeNumeric(type)) return System.Convert.ToString(value, inv);
+            if (type == TYPE_ARRAY_BYTE || type == TYPE_LIST_BYTE) return "0x" + ToHex((IEnumerable<byte>)value);
+
+            string _value;
+            if (value is DateTime) _value = ((DateTime)value).ToString("yyyy-MM-dd HH:mm:ss.fff", inv);
+            else if (value is DateTimeOffset) _value = ((DateTimeOffset)value).ToString("yyyy-MM-dd HH:mm:ss.fff", inv);
+            else if (value is TimeSpan) _value = ToTimeString((TimeSpan)value);
+            else _value = System.Convert.ToString(value, inv);
+
+            _value = _value.Replace("'", "''");
+            if (EscapeBackslash) _value = _value.Replace("\\", "\\\\");
+            return "'" + _value + "'";
         }
-#endif
+        /// <summary>바이트를 16진 글자로 (접두어 없이).</summary>
+        public static string ToHex(IEnumerable<byte> Data)
+        {
+            StringBuilder sb = new StringBuilder();
+            foreach (byte b in Data) sb.Append(b.ToString("X2"));
+            return sb.ToString();
+        }
+        /// <summary>시간 간격을 [-]hh:mm:ss.fff 로 (24시간이 넘으면 시간이 커진다).</summary>
+        public static string ToTimeString(TimeSpan Time)
+        {
+            var t = Time.Duration();
+            return string.Format("{0}{1:00}:{2:00}:{3:00}.{4:000}", Time < TimeSpan.Zero ? "-" : "", (int)t.TotalHours, t.Minutes, t.Seconds, t.Milliseconds);
+        }
     }
 }

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    시험: SQLite 로는 늘 돌고, 다른 DB 는 환경변수가 있을 때만 돈다.
+    HSDB_TEST_MSSQL / HSDB_TEST_MYSQL / HSDB_TEST_POSTGRESQL / HSDB_TEST_ORACLE = "서버;포트;아이디;비밀번호;DB" (시험용 빈 DB 를 줄 것 — 표 hsdb_test 를 만들고 지운다)
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>7.3</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HS.Database.csproj" />
+    <ProjectReference Include="..\HS.Database.SQLite\HS.Database.SQLite.csproj" />
+    <ProjectReference Include="..\HS.Database.MSSQL\HS.Database.MSSQL.csproj" />
+    <!-- MySQL 은 HS.Database.MySQL (MySql.Data) 과 HS.Database.MySqlConnector 중 하나만 참조할 수 있다 (같은 클래스 이름) -->
+    <ProjectReference Include="..\HS.Database.MySqlConnector\HS.Database.MySqlConnector.csproj" />
+    <ProjectReference Include="..\HS.Database.PostgreSQL\HS.Database.PostgreSQL.csproj" />
+    <ProjectReference Include="..\HS.Database.Oracle\HS.Database.Oracle.csproj" />
+  </ItemGroup>
+
+</Project>

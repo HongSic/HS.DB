@@ -2,7 +2,7 @@ using HS.Utils;
 using System;
 using HS.Utils.Text;
 
-namespace HS.DB.Extension
+namespace HS.Database.Extension
 {
     public class ColumnData
     {

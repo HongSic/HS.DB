@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace HS.DB
+namespace HS.Database
 {
     /*
     public enum DBType

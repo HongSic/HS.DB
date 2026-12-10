@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace HS.DB.Data
+namespace HS.Database.Data
 {
     public class DBDataGetter
     {

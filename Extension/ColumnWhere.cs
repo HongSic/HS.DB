@@ -1,11 +1,11 @@
-using HS.DB.Command;
+using HS.Database.Command;
 using HS.Utils;
 using HS.Utils.Text;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace HS.DB.Extension
+namespace HS.Database.Extension
 {
     public static class ColumnWhereExtend
     {

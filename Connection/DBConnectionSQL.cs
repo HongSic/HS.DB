@@ -1,4 +1,4 @@
-using HS.DB.Manager;
+using HS.Database.Manager;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
@@ -11,7 +11,7 @@ using DBParamMap = System.Collections.Generic.IDictionary<string, string>;
 using DBParamMap = System.Collections.Generic.IReadOnlyDictionary<string, string>;
 #endif
 
-namespace HS.DB.Connection
+namespace HS.Database.Connection
 {
     /// <summary>
     /// ADO.NET (<see cref="DbConnection"/>) 드라이버를 쓰는 연결의 공통 부분: 상태 / 열기 / 닫기.
@@ -25,6 +25,8 @@ namespace HS.DB.Connection
         public DbConnection DbConnector { get; private set; }
         /// <summary>이 연결의 관리자.</summary>
         protected DBManagerSQL ManagerSQL { get; private set; }
+        /// <summary>이 연결의 관리자 (열기 전에도 방언 메서드 — GetQuote / GetDBValue / ApplyLimitBuild — 는 쓸 수 있다).</summary>
+        public DBManager Manager { get { return ManagerSQL; } }
 
         /// <summary>생성자에서 한 번 부른다: 드라이버 연결과 관리자를 묶는다.</summary>
         protected void Attach(DbConnection Connector, DBManagerSQL Manager)

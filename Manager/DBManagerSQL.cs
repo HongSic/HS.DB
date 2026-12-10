@@ -1,14 +1,15 @@
-using HS.DB.Command;
-using HS.DB.Connection;
-using HS.DB.Result;
+using HS.Database.Command;
+using HS.Database.Connection;
+using HS.Database.Result;
 using HS.Utils;
 using System.Data;
 using System.Data.Common;
 #if !NET20
+using System.Threading;
 using System.Threading.Tasks;
 #endif
 
-namespace HS.DB.Manager
+namespace HS.Database.Manager
 {
     /// <summary>
     /// ADO.NET (<see cref="DbConnection"/>) 드라이버를 쓰는 관리자의 공통 부분: 명령 만들기 / 실행 / 트랜잭션.
@@ -39,6 +40,7 @@ namespace HS.DB.Manager
             var cmd = DbConnector.CreateCommand();
             cmd.CommandText = SQLQuery;
             if (_Transaction != null) cmd.Transaction = _Transaction;
+            if (CommandTimeout >= 0) cmd.CommandTimeout = CommandTimeout;
             for (int i = 0; Params != null && i < Params.Length; i++) cmd.Parameters.Add(Params[i].ToParameter(cmd));
             return cmd;
         }
@@ -47,28 +49,40 @@ namespace HS.DB.Manager
 
         public override DBCommand Prepare(string SQLQuery) { return new DBCommandSQL(this, SQLQuery); }
 
-        #region ExcuteArea
-        public override DBResult Excute(string SQLQuery, params DBParam[] param)
+        #region ExecuteArea
+        public override DBResult Execute(string SQLQuery, params DBParam[] param)
         {
             var cmd = CreateCommand(SQLQuery, param);
             try { return CreateResult(cmd, cmd.ExecuteReader()); }
             catch { cmd.Dispose(); throw; }
         }
 #if !NET20
-        public override async Task<DBResult> ExcuteAsync(string SQLQuery, params DBParam[] param)
+        public override async Task<DBResult> ExecuteAsync(string SQLQuery, params DBParam[] param)
         {
             var cmd = CreateCommand(SQLQuery, param);
             try { return CreateResult(cmd, await cmd.ExecuteReaderAsync().ConfigureAwait(false)); }
             catch { cmd.Dispose(); throw; }
         }
 #endif
-        public override int ExcuteNonQuery(string SQLQuery, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return cmd.ExecuteNonQuery(); }
+        public override int ExecuteNonQuery(string SQLQuery, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return cmd.ExecuteNonQuery(); }
 #if !NET20
-        public override async Task<int> ExcuteNonQueryAsync(string SQLQuery, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return await cmd.ExecuteNonQueryAsync().ConfigureAwait(false); }
+        public override async Task<int> ExecuteNonQueryAsync(string SQLQuery, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return await cmd.ExecuteNonQueryAsync().ConfigureAwait(false); }
 #endif
-        public override object ExcuteOnce(string SQLQuery, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return cmd.ExecuteScalar(); }
+        public override object ExecuteOnce(string SQLQuery, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return cmd.ExecuteScalar(); }
 #if !NET20
-        public override async Task<object> ExcuteOnceAsync(string SQLQuery, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return await cmd.ExecuteScalarAsync().ConfigureAwait(false); }
+        public override async Task<object> ExecuteOnceAsync(string SQLQuery, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return await cmd.ExecuteScalarAsync().ConfigureAwait(false); }
+#endif
+
+#if !NET20
+        // 취소: 드라이버에 그대로 넘긴다 (실행 중인 명령도 끊는다)
+        public override async Task<DBResult> ExecuteAsync(string SQLQuery, CancellationToken Cancel, params DBParam[] param)
+        {
+            var cmd = CreateCommand(SQLQuery, param);
+            try { return CreateResult(cmd, await cmd.ExecuteReaderAsync(Cancel).ConfigureAwait(false)); }
+            catch { cmd.Dispose(); throw; }
+        }
+        public override async Task<int> ExecuteNonQueryAsync(string SQLQuery, CancellationToken Cancel, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return await cmd.ExecuteNonQueryAsync(Cancel).ConfigureAwait(false); }
+        public override async Task<object> ExecuteOnceAsync(string SQLQuery, CancellationToken Cancel, params DBParam[] param) { using (var cmd = CreateCommand(SQLQuery, param)) return await cmd.ExecuteScalarAsync(Cancel).ConfigureAwait(false); }
 #endif
         #endregion
 

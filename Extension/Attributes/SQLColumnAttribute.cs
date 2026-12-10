@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Reflection;
 
 //https://www.csharpstudy.com/Data/EF-annotation.aspx
-namespace HS.DB.Extension.Attributes
+namespace HS.Database.Extension.Attributes
 {
     public class SQLColumnAttribute : Attribute
     {

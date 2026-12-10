@@ -8,7 +8,7 @@ using DBParamMap = System.Collections.Generic.IDictionary<string, string>;
 using DBParamMap = System.Collections.Generic.IReadOnlyDictionary<string, string>;
 #endif
 
-namespace HS.DB
+namespace HS.Database
 {
     public delegate void DBStatusChangedEventHandler(object sender, DBStatus Status);
     public abstract class DBConnection

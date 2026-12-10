@@ -1,9 +1,9 @@
-using HS.DB.Extension.Attributes;
+using HS.Database.Extension.Attributes;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 
-namespace HS.DB.Extension
+namespace HS.Database.Extension
 {
     public class ListData
     {

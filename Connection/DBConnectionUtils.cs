@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace HS.DB.Connection
+namespace HS.Database.Connection
 {
     public static class DBConnectionUtils
     {

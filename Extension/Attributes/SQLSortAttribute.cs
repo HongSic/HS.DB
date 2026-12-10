@@ -1,6 +1,6 @@
 using System;
 
-namespace HS.DB.Extension.Attributes
+namespace HS.Database.Extension.Attributes
 {
     public sealed class SQLSortAttribute : Attribute
     {

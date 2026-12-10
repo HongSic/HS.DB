@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.1;net20</TargetFrameworks>
+    <AssemblyName>HS.Database</AssemblyName>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Title>HS.Database</Title>
+    <Authors>HSKernel</Authors>
+    <Description>HS C# Database Framework </Description>
+    <PackageProjectUrl>https://github.com/HongSic/HS.DB.git</PackageProjectUrl>
+    <LangVersion>7.3</LangVersion>
+    <Version>1.0.0</Version>
+    <Copyright>HSKernel</Copyright>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+
+  <!-- DB 종류별 구현은 하위 폴더의 따로 된 프로젝트 (HS.Database.MSSQL / MySQL / MySqlConnector / Oracle / PostgreSQL / SQLite), 시험은 HS.Database.Tests -->
+  <!-- .NET Framework 2.0: Task / async / LINQ 가 없어서 비동기 멤버는 빠진다 (#if !NET20) -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net20'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Extension (특성으로 표를 다루는 부분) 은 dynamic 을 써서 net20 에서는 뺀다 -->
+    <Compile Remove="Extension\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="HS.Database.*\**" />
+    <None Remove="HS.Database.*\**" />
+    <Compile Remove="Result\DBResultGetter.cs" />
+    <None Include="Result\DBResultGetter.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net20'">
+    <!-- dynamic 을 쓰는 코드 (Extension, DBUtils) 에 필요 -->
+    <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HS.Utils\HS.Utils.csproj" />
+  </ItemGroup>
+
+</Project>

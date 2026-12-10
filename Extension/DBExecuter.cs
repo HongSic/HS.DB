@@ -1,12 +1,12 @@
-using HS.DB.Command;
-using HS.DB.Manager;
+using HS.Database.Command;
+using HS.Database.Manager;
 using System.Collections.Generic;
 using System.Text;
 #if !NET20
 using System.Threading.Tasks;
 #endif
 
-namespace HS.DB.Extension
+namespace HS.Database.Extension
 {
     public class DBExecuter
     {
@@ -60,7 +60,7 @@ namespace HS.DB.Extension
             try
             {
                 List<Dictionary<string, object>> data = null;
-                using (var Result = await ListBuild(Conn, Table, Offset, Count, Columns, Where, Sort).ExcuteAsync())
+                using (var Result = await ListBuild(Conn, Table, Offset, Count, Columns, Where, Sort).ExecuteAsync())
                 {
                     if (Result.HasRows)
                     {

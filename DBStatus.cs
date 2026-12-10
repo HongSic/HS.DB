@@ -1,4 +1,4 @@
-namespace HS.DB
+namespace HS.Database
 {
     public enum DBStatus
     {

@@ -1,6 +1,6 @@
 using System;
 
-namespace HS.DB
+namespace HS.Database
 {
     public class DBColumn
     {

@@ -1,6 +1,6 @@
-using HS.DB.Command;
-using HS.DB.Extension.Attributes;
-using HS.DB.Result;
+using HS.Database.Command;
+using HS.Database.Extension.Attributes;
+using HS.Database.Result;
 using HS.Utils;
 using HS.Utils.Convert;
 using HS.Utils.Text;
@@ -12,7 +12,7 @@ using System.Text;
 using System.Threading.Tasks;
 #endif
 
-namespace HS.DB.Extension
+namespace HS.Database.Extension
 {
     public static class DBExecuterSQL
     {
@@ -63,7 +63,7 @@ namespace HS.DB.Extension
         /// <param name="ResultCount"></param>
         /// <param name="Close"></param>
         /// <returns></returns>
-        internal static int GetExcuteNonQuery(DBManager Manager, int ResultCount, bool Close)
+        internal static int GetExecuteNonQuery(DBManager Manager, int ResultCount, bool Close)
         {
             try { return ResultCount; }
             finally { if (Close) Manager.Dispose(); }
@@ -165,23 +165,23 @@ namespace HS.DB.Extension
         public static int SQLInsert<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             using (var prepare = SQLInsertPrepare(Manager, Instance, Where))
-                return prepare.ExcuteNonQuery();
+                return prepare.ExecuteNonQuery();
         }
         public static int SQLInsertUnsafe<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             var query = SQLInsertBuild(Manager, Instance, Where, false, out var _, out var _, out var _);
-            return Manager.ExcuteNonQuery(query);
+            return Manager.ExecuteNonQuery(query);
         }
 #if !NET20
         public static async Task<int> SQLInsertAsync<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             using (var prepare = SQLInsertPrepare(Manager, Instance, Where))
-                return await prepare.ExcuteNonQueryAsync();
+                return await prepare.ExecuteNonQueryAsync();
         }
         public static Task<int> SQLInsertAsyncUnsafe<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             var query = SQLInsertBuild(Manager, Instance, Where, false, out var _, out var _, out var _);
-            return Manager.ExcuteNonQueryAsync(query);
+            return Manager.ExecuteNonQueryAsync(query);
         }
 #endif
         #endregion
@@ -263,23 +263,23 @@ namespace HS.DB.Extension
         public static int SQLUpdate<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             using (var cmd = SQLUpdatePrepare<T>(Manager, Instance, Where))
-                return cmd.ExcuteNonQuery();
+                return cmd.ExecuteNonQuery();
         }
         public static int SQLUpdateUnsafe<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             var query = SQLUpdateBuild(Manager, Instance, Where, false, out var _, out var _, out var _);
-            return Manager.ExcuteNonQuery(query);
+            return Manager.ExecuteNonQuery(query);
         }
 #if !NET20
         public static async Task<int> SQLUpdateAsync<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             using (var cmd = SQLUpdatePrepare<T>(Manager, Instance, Where))
-                return await cmd.ExcuteNonQueryAsync();
+                return await cmd.ExecuteNonQueryAsync();
         }
         public static Task<int> SQLUpdateUnsafeAsync<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             var query = SQLUpdateBuild(Manager, Instance, Where, false, out var _, out var _, out var _);
-            return Manager.ExcuteNonQueryAsync(query);
+            return Manager.ExecuteNonQueryAsync(query);
         }
 #endif
         #endregion
@@ -316,27 +316,27 @@ namespace HS.DB.Extension
         public static int SQLDelete(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = SQLDeletePrepare(Manager, Table, Where))
-                return GetExcuteNonQuery(Manager, cmd.ExcuteNonQuery(), Close);
+                return GetExecuteNonQuery(Manager, cmd.ExecuteNonQuery(), Close);
         }
         public static int SQLDelete(this DBManager Manager, string Table, params ColumnWhere[] Where) => SQLDelete(Manager, Table, Where, false);
         public static int SQLDelete<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLDelete(Manager, GetTable(Manager, typeof(T)), Where, Close);
         public static int SQLDelete<T>(this DBManager Manager, T Instance, bool Close = false) where T : class
         {
             using (var cmd = SQLRawCommandPrepare(Manager, Instance, "DELETE FROM ", GetTable(Manager, typeof(T))))
-                return GetExcuteNonQuery(Manager, cmd.ExcuteNonQuery(), Close);
+                return GetExecuteNonQuery(Manager, cmd.ExecuteNonQuery(), Close);
         }
 
         public static int SQLDeleteUnsafe(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SQLDeleteBuild(Manager, Table, Where, false, out var _);
-            return GetExcuteNonQuery(Manager, Manager.ExcuteNonQuery(query), Close);
+            return GetExecuteNonQuery(Manager, Manager.ExecuteNonQuery(query), Close);
         }
         public static int SQLDeleteUnsafe(this DBManager Manager, string Table, params ColumnWhere[] Where) => SQLDeleteUnsafe(Manager, Table, Where, false);
         public static int SQLDeleteUnsafe<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLDeleteUnsafe(Manager, GetTable(Manager, typeof(T)), Where, Close);
         public static int SQLDeleteUnsafe<T>(this DBManager Manager, T Instance, bool Close = false) where T : class
         {
             var query = SQLRawCommandBuild(Manager, Instance, "DELETE FROM ", GetTable(Manager, typeof(T)), false, out var _, out var _);
-            return GetExcuteNonQuery(Manager, Manager.ExcuteNonQuery(query), Close);
+            return GetExecuteNonQuery(Manager, Manager.ExecuteNonQuery(query), Close);
         }
         #endregion
 
@@ -345,14 +345,14 @@ namespace HS.DB.Extension
         public static async Task<int> SQLDeleteAsync(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = SQLDeletePrepare(Manager, Table, Where))
-                return GetExcuteNonQuery(Manager, await cmd.ExcuteNonQueryAsync(), Close);
+                return GetExecuteNonQuery(Manager, await cmd.ExecuteNonQueryAsync(), Close);
         }
         public static Task<int> SQLDeleteAsync(this DBManager Manager, string Table, params ColumnWhere[] Where) => SQLDeleteAsync(Manager, Table, Where, false);
         public static Task<int> SQLDeleteAsync<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLDeleteAsync(Manager, GetTable(Manager, typeof(T)), Where, Close);
         public static async Task<int> SQLDeleteAsync<T>(this DBManager Manager, T Instance, bool Close = false) where T : class
         {
             using (var cmd = SQLRawCommandPrepare(Manager, Instance, "DELETE FROM ", GetTable(Manager, typeof(T))))
-                return GetExcuteNonQuery(Manager, await cmd.ExcuteNonQueryAsync(), Close);
+                return GetExecuteNonQuery(Manager, await cmd.ExecuteNonQueryAsync(), Close);
         }
 #endif
 
@@ -360,14 +360,14 @@ namespace HS.DB.Extension
         public static async Task<int> SQLDeleteUnsafeAsync(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SQLDeleteBuild(Manager, Table, Where, false, out var _);
-            return GetExcuteNonQuery(Manager, await Manager.ExcuteNonQueryAsync(query), Close);
+            return GetExecuteNonQuery(Manager, await Manager.ExecuteNonQueryAsync(query), Close);
         }
         public static Task<int> SQLDeleteUnsafeAsync(this DBManager Manager, string Table, params ColumnWhere[] Where) => SQLDeleteUnsafeAsync(Manager, Table, Where, false);
         public static Task<int> SQLDeleteUnsafeAsync<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLDeleteUnsafeAsync(Manager, GetTable(Manager, typeof(T)), Where, Close);
         public static async Task<int> SQLDeleteUnsafeAsync<T>(this DBManager Manager, T Instance, bool Close = false) where T : class
         {
             var query = SQLRawCommandBuild(Manager, Instance, "DELETE FROM ", GetTable(Manager, typeof(T)), false, out var _, out var _);
-            return GetExcuteNonQuery(Manager, await Manager.ExcuteNonQueryAsync(query), Close);
+            return GetExecuteNonQuery(Manager, await Manager.ExecuteNonQueryAsync(query), Close);
         }
 #endif
         #endregion
@@ -421,7 +421,7 @@ namespace HS.DB.Extension
             sb.Append(Table);
 
             //조건
-            where = BuildWhere(columns, UseStatement, Manager);
+            where = BuildWhere(columns, UseStatement, Instance, Manager);
             if (!where.IsEmpty()) sb.Append(where.Where);
 
             //정렬
@@ -464,7 +464,7 @@ namespace HS.DB.Extension
         public static bool SQLQueryInstance<T>(this DBManager Manager, T Instance) where T : class
         {
             using (DBCommand cmd = SQLQueryInstancePrepare(Manager, Instance, out var columns))
-                return SQLQueryInstanceApply(cmd.Excute(), columns, Instance);
+                return SQLQueryInstanceApply(cmd.Execute(), columns, Instance);
         }
         /// <summary>
         /// 
@@ -477,7 +477,7 @@ namespace HS.DB.Extension
         public static bool SQLQueryInstanceUnsafe<T>(this DBManager Manager, T Instance) where T : class
         {
             var query = SQLQueryInstanceBuild(Manager, Instance, false, out var columns, out var _);
-            return SQLQueryInstanceApply(Manager.Excute(query), columns, Instance);
+            return SQLQueryInstanceApply(Manager.Execute(query), columns, Instance);
         }
         #endregion
 
@@ -494,7 +494,7 @@ namespace HS.DB.Extension
         public static async Task<bool> SQLQueryInstanceAsync<T>(this DBManager Manager, T Instance) where T : class
         {
             using (var cmd = SQLQueryInstancePrepare(Manager, Instance, out var columns))
-                return SQLQueryInstanceApply(await cmd.ExcuteAsync(), columns, Instance);
+                return SQLQueryInstanceApply(await cmd.ExecuteAsync(), columns, Instance);
         }
 #endif
         /// <summary>
@@ -509,7 +509,7 @@ namespace HS.DB.Extension
         public static async Task<bool> SQLQueryInstanceUnsafeAsync<T>(this DBManager Manager, T Instance) where T : class
         {
             var query = SQLQueryInstanceBuild(Manager, Instance, false, out var columns, out var _);
-            return SQLQueryInstanceApply(await Manager.ExcuteAsync(query), columns, Instance);
+            return SQLQueryInstanceApply(await Manager.ExecuteAsync(query), columns, Instance);
         }
 #endif
         #endregion
@@ -680,12 +680,12 @@ namespace HS.DB.Extension
             if (UseStatement)
             {
                 var prepare = DBExecuter.ListBuild(Manager, Table ?? _Table, Offset, Count, data.Columns, Where, Sort ?? data.Sort, GroupBy);
-                result = prepare.Excute();
+                result = prepare.Execute();
             }
             else
             {
                 var query = DBExecuter.ListBuildString(Manager, Table ?? _Table, Offset, Count, data.Columns, Where, Sort ?? data.Sort, GroupBy);
-                result = Manager.Excute(query);
+                result = Manager.Execute(query);
             }
             return SQLQueryGroupApply<T>(result, type, data);
         }
@@ -753,7 +753,7 @@ namespace HS.DB.Extension
             using (var prepare = Manager.Prepare(sb.ToString()))
             {
                 for (int i = 0; i < where.Columns.Count; i++) prepare.Add($"@{where.Columns[i]}", columns[where.Columns[i]].GetValue(Instance));
-                using (var data = await prepare.ExcuteAsync())
+                using (var data = await prepare.ExecuteAsync())
                 {
                     List<T> list = new List<T>();
                     while (data.MoveNext())
@@ -776,12 +776,12 @@ namespace HS.DB.Extension
             if (UseStatement)
             {
                 var prepare = DBExecuter.ListBuild(Manager, Table ?? _Table, Offset, Count, data.Columns, Where, Sort ?? data.Sort, GroupBy);
-                result = await prepare.ExcuteAsync();
+                result = await prepare.ExecuteAsync();
             }
             else 
             {
                 var query = DBExecuter.ListBuildString(Manager, Table ?? _Table, Offset, Count, data.Columns, Where, Sort ?? data.Sort, GroupBy);
-                result = await Manager.ExcuteAsync(query);
+                result = await Manager.ExecuteAsync(query);
             }
 
             return SQLQueryGroupApply<T>(result, type, data);
@@ -824,7 +824,7 @@ namespace HS.DB.Extension
         public static object SQLGetValueOnce(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = GetValueOncePrepare(Manager, Table, Column, Where))
-                return GetValue(Manager, cmd.ExcuteOnce(), Close);
+                return GetValue(Manager, cmd.ExecuteOnce(), Close);
         }
         public static object SQLGetValueOnce<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class => SQLGetValueOnce(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
         /// <summary>
@@ -839,7 +839,7 @@ namespace HS.DB.Extension
         public static object SQLGetValueOnceUnsafe(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = GetValueOnceBuild(Manager, Table, Column, Where, false, out var _);
-            return GetValue(Manager, Manager.ExcuteOnce(query), Close);
+            return GetValue(Manager, Manager.ExecuteOnce(query), Close);
         }
         public static object SQLGetValueOnceUnsafe<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class => SQLGetValueOnce(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
         #endregion
@@ -858,7 +858,7 @@ namespace HS.DB.Extension
         public static async Task<object> SQLGetValueOnceAsync(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = GetValueOncePrepare(Manager, Table, Column, Where))
-                return GetValue(Manager, await cmd.ExcuteOnceAsync(), Close);
+                return GetValue(Manager, await cmd.ExecuteOnceAsync(), Close);
         }
         public static Task<object> SQLGetValueOnceAsync<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class => SQLGetValueOnceAsync(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
 #endif
@@ -875,7 +875,7 @@ namespace HS.DB.Extension
         public static async Task<object> SQLGetValueOnceUnsafeAsync(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = GetValueOnceBuild(Manager, Table, Column, Where, false, out var _);
-            return GetValue(Manager, await Manager.ExcuteOnceAsync(query), Close);
+            return GetValue(Manager, await Manager.ExecuteOnceAsync(query), Close);
         }
         public static Task<object> SQLGetValueOnceUnsafeAsync<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class => SQLGetValueOnceUnsafeAsync(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
 #endif
@@ -912,13 +912,13 @@ namespace HS.DB.Extension
         public static int SQLSetValueOnce(this DBManager Manager, string Table, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = SetValueOncePrepare(Manager, Table, Column, Value, Where))
-                return GetExcuteNonQuery(Manager, cmd.ExcuteNonQuery(), Close);
+                return GetExecuteNonQuery(Manager, cmd.ExecuteNonQuery(), Close);
         }
         public static int SQLSetValueOnce<T>(this DBManager Manager, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLSetValueOnce(Manager, GetTable(Manager, typeof(T)), Column, Value, Where, Close);
         public static int SQLSetValueOnceUnsafe(this DBManager Manager, string Table, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SetValueOnceBuild(Manager, null, Table, Column, Value, Where, false, out var _);
-            return GetExcuteNonQuery(Manager, Manager.ExcuteNonQuery(query), Close);
+            return GetExecuteNonQuery(Manager, Manager.ExecuteNonQuery(query), Close);
         }
         public static int SQLSetValueOnceUnsafe<T>(this DBManager Manager, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLSetValueOnceUnsafe(Manager, GetTable(Manager, typeof(T)), Column, Value, Where, Close);
         #endregion
@@ -938,7 +938,7 @@ namespace HS.DB.Extension
         public static async Task<int> SQLSetValueOnceAsync(this DBManager Manager, string Table, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = SetValueOncePrepare(Manager, Table, Column, Value, Where))
-                return GetExcuteNonQuery(Manager, await cmd.ExcuteNonQueryAsync(), Close);
+                return GetExecuteNonQuery(Manager, await cmd.ExecuteNonQueryAsync(), Close);
         }
         public static Task<int> SQLSetValueOnceAsync<T>(this DBManager Manager, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class =>  SQLSetValueOnceAsync(Manager, GetTable(Manager, typeof(T)), Column, Value, Where, Close);
 #endif
@@ -956,7 +956,7 @@ namespace HS.DB.Extension
         public static async Task<int> SQLSetValueOnceUnsafeAsync(this DBManager Manager, string Table, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SetValueOnceBuild(Manager, null, Table, Column, Value, Where, false, out var _);
-            return GetExcuteNonQuery(Manager, await Manager.ExcuteNonQueryAsync(query), Close);
+            return GetExecuteNonQuery(Manager, await Manager.ExecuteNonQueryAsync(query), Close);
         }
         public static Task<int> SQLSetValueOnceUnsafeAsync<T>(this DBManager Manager, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class => SQLSetValueOnceUnsafeAsync(Manager, GetTable(Manager, typeof(T)), Column, Value, Where, Close);
 #endif
@@ -1002,14 +1002,14 @@ namespace HS.DB.Extension
         public static long SQLCount(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var Stmt = SQLCountPrepare(Manager, Table, Where))
-                return SQLCountApply(Manager, Stmt.ExcuteOnce(), Close);
+                return SQLCountApply(Manager, Stmt.ExecuteOnce(), Close);
         }
         public static long SQLCount(this DBManager Manager, string Table, params ColumnWhere[] Where) => SQLCount(Manager, Table, Where, false);
         public static long SQLCount<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLCount(Manager, GetTable(Manager, typeof(T)), Where, Close);
         public static long SQLCount<T>(this DBManager Manager, T Instance, bool Close = false) where T : class
         {
             using (var Stmt = SQLRawCommandPrepare(Manager, Instance, "SELECT COUNT(*) FROM", GetTable(Manager, typeof(T))))
-                return SQLCountApply(Manager, Stmt.ExcuteOnce(), Close);
+                return SQLCountApply(Manager, Stmt.ExecuteOnce(), Close);
         }
 
         /// <summary>
@@ -1023,14 +1023,14 @@ namespace HS.DB.Extension
         public static long SQLCountUnsafe(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SQLCountBuild(Manager, Table, Where, false, out var _);
-            return SQLCountApply(Manager, Manager.ExcuteOnce(query), Close);
+            return SQLCountApply(Manager, Manager.ExecuteOnce(query), Close);
         }
         public static long SQLCountUnsafe(this DBManager Manager, string Table, params ColumnWhere[] Where) => SQLCountUnsafe(Manager, Table, Where, false);
         public static long SQLCountUnsafe<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLCountUnsafe(Manager, GetTable(Manager, typeof(T)), Where, Close);
         public static long SQLCountUnsafe<T>(this DBManager Manager, T Instance, bool Close = false) where T : class
         {
             var query = SQLRawCommandBuild(Manager, Instance, "SELECT COUNT(*) FROM", GetTable(Manager, typeof(T)), false, out var _, out var _);
-            return SQLCountApply(Manager, Manager.ExcuteOnce(query), Close);
+            return SQLCountApply(Manager, Manager.ExecuteOnce(query), Close);
         }
         #endregion
 
@@ -1047,14 +1047,14 @@ namespace HS.DB.Extension
         public static async Task<long> SQLCountAsync(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var Stmt = SQLCountPrepare(Manager, Table, Where))
-                return SQLCountApply(Manager, await Stmt.ExcuteOnceAsync(), Close);
+                return SQLCountApply(Manager, await Stmt.ExecuteOnceAsync(), Close);
         }
         public static Task<long> SQLCountAsync(this DBManager Manager, string Table, params ColumnWhere[] Where) => SQLCountAsync(Manager, Table, Where, false);
         public static Task<long> SQLCountAsync<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLCountAsync(Manager, GetTable(Manager, typeof(T)), Where, Close);
         public static async Task<long> SQLCountAsync<T>(this DBManager Manager, T Instance, bool Close = false) where T : class
         {
             using (var Stmt = SQLRawCommandPrepare(Manager, Instance, "SELECT COUNT(*) FROM", GetTable(Manager, typeof(T))))
-                return SQLCountApply(Manager, await Stmt.ExcuteOnceAsync(), Close);
+                return SQLCountApply(Manager, await Stmt.ExecuteOnceAsync(), Close);
         }
 #endif
 
@@ -1070,14 +1070,14 @@ namespace HS.DB.Extension
         public static async Task<long> SQLCountUnsafeAsync(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SQLCountBuild(Manager, Table, Where, false, out var _);
-            return SQLCountApply(Manager, await Manager.ExcuteOnceAsync(query), Close);
+            return SQLCountApply(Manager, await Manager.ExecuteOnceAsync(query), Close);
         }
         public static Task<long> SQLCountUnsafeAsync(this DBManager Manager, string Table, params ColumnWhere[] Where) => SQLCountUnsafeAsync(Manager, Table, Where, false);
         public static Task<long> SQLCountUnsafeAsync<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, bool Close = false) => SQLCountUnsafeAsync(Manager, GetTable(Manager, typeof(T)), Where, Close);
         public static async Task<long> SQLCountUnsafeAsync<T>(this DBManager Manager, T Instance, bool Close = false) where T : class
         {
             var query = SQLRawCommandBuild(Manager, Instance, "SELECT COUNT(*) FROM", GetTable(Manager, typeof(T)), false, out var _, out var _);
-            return SQLCountApply(Manager, await Manager.ExcuteOnceAsync(query), Close);
+            return SQLCountApply(Manager, await Manager.ExecuteOnceAsync(query), Close);
         }
 #endif
         #endregion
@@ -1117,7 +1117,7 @@ namespace HS.DB.Extension
         public static object SQLMax(this DBManager Manager, string Table, string Column, bool Close = false)
         {
             var query = SQLMaxPrefix(Table, Column);
-            return GetValue(Manager, Manager.ExcuteOnce(query), Close);
+            return GetValue(Manager, Manager.ExecuteOnce(query), Close);
         }
         public static object SQLMax<T>(this DBManager Manager, string Column, bool Close = false) => SQLMax(Manager, GetTable(Manager, typeof(T)), Column, Close);
 
@@ -1132,7 +1132,7 @@ namespace HS.DB.Extension
         public static object SQLMax(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where, bool Close = false)
         {
             using (var Stmt = SQLMaxPrepare(Manager, Table, Column, Where))
-                return GetValue(Manager, Stmt.ExcuteOnce(), Close);
+                return GetValue(Manager, Stmt.ExecuteOnce(), Close);
         }
         public static object SQLMax(this DBManager Manager, string Table, string Column, params ColumnWhere[] Where) => SQLMax(Manager, Table, Column, Where, false);
         public static object SQLMax<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where, bool Close = false) => SQLMax(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
@@ -1148,7 +1148,7 @@ namespace HS.DB.Extension
         public static object SQLMaxUnsafe(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where, bool Close = false)
         {
             var query = SQLMaxBuild(Manager, Table, Column, Where, false, out var _);
-            return GetValue(Manager, Manager.ExcuteOnce(query), Close);
+            return GetValue(Manager, Manager.ExecuteOnce(query), Close);
         }
         public static object SQLMaxUnsafe(this DBManager Manager, string Table, string Column, params ColumnWhere[] Where) => SQLMaxUnsafe(Manager, Table, Column, Where, false);
         public static object SQLMaxUnsafe<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where, bool Close = false) => SQLMaxUnsafe(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
@@ -1168,7 +1168,7 @@ namespace HS.DB.Extension
         public static async Task<object> SQLMaxAsync(this DBManager Manager, string Table, string Column, bool Close = false)
         {
             var query = SQLMaxPrefix(Table, Column);
-            return GetValue(Manager, await Manager.ExcuteOnceAsync(query), Close);
+            return GetValue(Manager, await Manager.ExecuteOnceAsync(query), Close);
         }
         public static Task<object> SQLMaxAsync<T>(this DBManager Manager, string Column, bool Close = false) => SQLMaxAsync(Manager, GetTable(Manager, typeof(T)), Column, Close);
 #endif
@@ -1185,7 +1185,7 @@ namespace HS.DB.Extension
         public static async Task<object> SQLMaxAsync(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where, bool Close = false)
         {
             using (var Stmt = SQLMaxPrepare(Manager, Table, Column, Where))
-                return GetValue(Manager, await Stmt.ExcuteOnceAsync(), Close);
+                return GetValue(Manager, await Stmt.ExecuteOnceAsync(), Close);
         }
 #endif
         public static object SQLMaxAsync(this DBManager Manager, string Table, string Column, params ColumnWhere[] Where) => SQLMaxAsync(Manager, Table, Column, Where, false);
@@ -1205,7 +1205,7 @@ namespace HS.DB.Extension
         public static async Task<object> SQLMaxUnsafeAsync(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where, bool Close = false)
         {
             var query = SQLMaxBuild(Manager, Table, Column, Where, false, out var _);
-            return GetValue(Manager, await Manager.ExcuteOnceAsync(query), Close);
+            return GetValue(Manager, await Manager.ExecuteOnceAsync(query), Close);
         }
         public static Task<object> SQLMaxUnsafeAsync(this DBManager Manager, string Table, string Column, params ColumnWhere[] Where) => SQLMaxUnsafeAsync(Manager, Table, Column, Where, false);
         public static Task<object> SQLMaxUnsafeAsync<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where, bool Close = false) => SQLMaxUnsafeAsync(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);

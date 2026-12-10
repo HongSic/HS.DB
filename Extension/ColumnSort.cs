@@ -1,4 +1,4 @@
-namespace HS.DB.Extension
+namespace HS.Database.Extension
 {
     public enum ColumnSort
     {
