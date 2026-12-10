@@ -145,6 +145,23 @@ namespace HS.Database.Tests
             Assert.Equal(Kind, provider.Kind);
         }
 
+        [Theory]
+        [InlineData("MSSQL", "Data Source=h\\inst;Initial Catalog=d;User ID=u;Password=p;Encrypt=False", "h\\inst")]
+        [InlineData("MySQL", "Server=h;Port=3307;User ID=u;Password=p;Database=d", "h")]
+        [InlineData("PostgreSQL", "Host=h;Port=5433;Username=u;Password=p;Database=d", "h")]
+        [InlineData("Oracle", "Data Source=h:1522/svc;User Id=u;Password=p", "h:1522/svc")]
+        [InlineData("SQLite", "Data Source=x.db;Mode=ReadWrite", "x.db")]
+        public void 연결_문자열을_그대로(string Kind, string ConnectionString, string Server)
+        {
+            var conn = (DBConnectionSQL)DBProvider.Get(Kind).Create(ConnectionString);
+            Assert.Equal(ConnectionString, conn.ConnectionString);
+            Assert.Equal(Server, conn.Server);
+            Assert.Equal(DBStatus.Closed, conn.Status);
+            Assert.Equal(Kind, conn.Manager.Kind);
+            var factory = new DBFactory(DBProvider.Get(Kind), ConnectionString);
+            Assert.Equal(ConnectionString, factory.CreateConnection().ConnectionString);
+        }
+
         [Fact]
         public void 없는_종류는_null() { Assert.Null(DBProvider.Get("NoSuchDB")); Assert.Null(DBProvider.Get(null)); }
 

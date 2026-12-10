@@ -12,6 +12,8 @@ namespace HS.Database
         public override string[] Aliases => new[] { "Postgres", "Npgsql" };
         public override DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => DBConnectionPostgreSQL.Create(Server, ID, PW, DB, Timeout, Param);
 
+        public override DBConnection Create(string ConnectionString) => DBConnectionPostgreSQL.FromConnectionString(ConnectionString);
+
         public static void Register() => Register(new DBProviderPostgreSQL());
     }
 }

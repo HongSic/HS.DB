@@ -16,6 +16,8 @@ namespace HS.Database
         public override DBDialect Dialect => DBDialectMSSQL.Instance;
         public override DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => DBConnectionMSSQL.Create(Server, ID, PW, DB, Timeout, Param);
 
+        public override DBConnection Create(string ConnectionString) => DBConnectionMSSQL.FromConnectionString(ConnectionString);
+
         public static void Register() => Register(new DBProviderMSSQL());
     }
 }

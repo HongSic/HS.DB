@@ -16,6 +16,8 @@ namespace HS.Database
         public override DBDialect Dialect => new DBDialectOracle();
         public override DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => DBConnectionOracle.Create(Server, ID, PW, DB, Timeout, Param);
 
+        public override DBConnection Create(string ConnectionString) => DBConnectionOracle.FromConnectionString(ConnectionString);
+
         public static void Register() => Register(new DBProviderOracle());
     }
 }

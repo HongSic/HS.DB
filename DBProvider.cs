@@ -30,6 +30,9 @@ namespace HS.Database
         /// <summary>연결을 만든다 (열지는 않음). Param 의 "Port" 는 포트.</summary>
         public abstract DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null);
 
+        /// <summary>연결 문자열을 그대로 써서 연결을 만든다 (열지 않음).</summary>
+        public abstract DBConnection Create(string ConnectionString);
+
         public DBManager Connect(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => Create(Server, ID, PW, DB, Timeout, Param).Open();
 #if !NET20
         public Task<DBManager> ConnectAsync(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => Create(Server, ID, PW, DB, Timeout, Param).OpenAsync();

@@ -19,10 +19,29 @@ namespace HS.Database.Connection
             Attach(Connector, new DBManagerPostgreSQL(this));
         }
 
+        // 연결 문자열을 그대로 쓰는 경우 (null 이 아니면 ConnectionString 이 이것을 돌려준다)
+        readonly string raw;
+        private DBConnectionPostgreSQL(string ConnectionString, NpgsqlConnectionStringBuilder b) : base(b.Host, b.Username, b.Password, b.Database, b.Timeout, null)
+        {
+            raw = ConnectionString;
+            Connector = new NpgsqlConnection(ConnectionString);
+            Attach(Connector, new DBManagerPostgreSQL(this));
+        }
+        /// <summary>
+        /// 연결 문자열을 그대로 써서 만든다 (열지 않음). 드라이버 설정을 프로그램이 직접 정할 때 쓴다.
+        /// Server / ID / DB 속성은 문자열에서 읽은 값이고, 연 뒤의 추가 처리 (스키마 바꾸기 등) 는 하지 않는다.
+        /// </summary>
+        public static DBConnectionPostgreSQL FromConnectionString(string ConnectionString)
+        {
+            if (string.IsNullOrEmpty(ConnectionString)) throw new ArgumentNullException(nameof(ConnectionString));
+            return new DBConnectionPostgreSQL(ConnectionString, new NpgsqlConnectionStringBuilder(ConnectionString));
+        }
+
         public override string ConnectionString
         {
             get
             {
+                if (raw != null) return raw;
                 var builder = new NpgsqlConnectionStringBuilder
                 {
                     Host = Server,

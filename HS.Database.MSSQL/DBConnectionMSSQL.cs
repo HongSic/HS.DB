@@ -36,11 +36,30 @@ namespace HS.Database.Connection
             Attach(Connector, manager);
         }
 
+        // 연결 문자열을 그대로 쓰는 경우 (null 이 아니면 ConnectionString 이 이것을 돌려준다)
+        readonly string raw;
+        private DBConnectionMSSQL(string ConnectionString, SqlConnectionStringBuilder b) : base(b.DataSource, b.UserID, b.Password, b.InitialCatalog, b.ConnectTimeout, null)
+        {
+            raw = ConnectionString;
+            Connector = new SqlConnection(ConnectionString);
+            Attach(Connector, new DBManagerMSSQL(this));
+        }
+        /// <summary>
+        /// 연결 문자열을 그대로 써서 만든다 (열지 않음). 드라이버 설정을 프로그램이 직접 정할 때 쓴다.
+        /// Server / ID / DB 속성은 문자열에서 읽은 값이고, 연 뒤의 추가 처리 (스키마 바꾸기 등) 는 하지 않는다.
+        /// </summary>
+        public static DBConnectionMSSQL FromConnectionString(string ConnectionString)
+        {
+            if (string.IsNullOrEmpty(ConnectionString)) throw new ArgumentNullException(nameof(ConnectionString));
+            return new DBConnectionMSSQL(ConnectionString, new SqlConnectionStringBuilder(ConnectionString));
+        }
+
 
         public override string ConnectionString
         {
             get
             {
+                if (raw != null) return raw;
                 int.TryParse(GetParam("Port"), out int port);
                 port = port < 1 ? PORT : port;
                 var sqlBuilder = new SqlConnectionStringBuilder

@@ -24,6 +24,16 @@ namespace HS.Database
             if (Provider == null) throw new ArgumentNullException(nameof(Provider));
             this.Provider = Provider; this.Server = Server; this.ID = ID; this.PW = PW; this.DB = DB; this.Timeout = Timeout; this.Param = Param;
         }
+        /// <summary>연결 문자열을 그대로 쓰는 공장.</summary>
+        public DBFactory(DBProvider Provider, string ConnectionString)
+        {
+            if (Provider == null) throw new ArgumentNullException(nameof(Provider));
+            if (string.IsNullOrEmpty(ConnectionString)) throw new ArgumentNullException(nameof(ConnectionString));
+            this.Provider = Provider; this.ConnectionString = ConnectionString;
+        }
+        /// <summary>그대로 쓸 연결 문자열 (없으면 null — Server / ID 등으로 만든다).</summary>
+        public string ConnectionString { get; private set; }
+
         /// <summary>종류 이름으로 만든다 (종류를 찾지 못하면 예외).</summary>
         public static DBFactory Create(string Kind, string Server, string ID, string PW, string DB, int Timeout = 15, DBParamMap Param = null)
         {
@@ -47,7 +57,7 @@ namespace HS.Database
         public int CommandTimeout { get; set; } = -1;
 
         /// <summary>연결을 만들기만 한다 (열지 않음).</summary>
-        public DBConnection CreateConnection() => Provider.Create(Server, ID, PW, DB, Timeout, Param);
+        public DBConnection CreateConnection() => ConnectionString != null ? Provider.Create(ConnectionString) : Provider.Create(Server, ID, PW, DB, Timeout, Param);
 
         /// <summary>새 연결을 연다. 닫는 것 (Dispose) 은 받은 쪽.</summary>
         public DBManager Open() => Setup(CreateConnection().Open());

@@ -17,6 +17,8 @@ namespace HS.Database
         public override string[] Aliases => new[] { "MariaDB" };
         public override DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => DBConnectionMySQL.Create(Server, ID, PW, DB, Timeout, Param);
 
+        public override DBConnection Create(string ConnectionString) => DBConnectionMySQL.FromConnectionString(ConnectionString);
+
         public static void Register() => Register(new DBProviderMySQL());
     }
 }

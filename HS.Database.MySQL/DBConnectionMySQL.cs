@@ -30,10 +30,29 @@ namespace HS.Database.Connection
             Attach(Connector, manager);
         }
 
+        // 연결 문자열을 그대로 쓰는 경우 (null 이 아니면 ConnectionString 이 이것을 돌려준다)
+        readonly string raw;
+        private DBConnectionMySQL(string ConnectionString, MySqlConnectionStringBuilder b) : base(b.Server, b.UserID, b.Password, b.Database, (int)b.ConnectionTimeout, null)
+        {
+            raw = ConnectionString;
+            Connector = new MySqlConnection(ConnectionString);
+            Attach(Connector, new DBManagerMySQL(this));
+        }
+        /// <summary>
+        /// 연결 문자열을 그대로 써서 만든다 (열지 않음). 드라이버 설정을 프로그램이 직접 정할 때 쓴다.
+        /// Server / ID / DB 속성은 문자열에서 읽은 값이고, 연 뒤의 추가 처리 (스키마 바꾸기 등) 는 하지 않는다.
+        /// </summary>
+        public static DBConnectionMySQL FromConnectionString(string ConnectionString)
+        {
+            if (string.IsNullOrEmpty(ConnectionString)) throw new ArgumentNullException(nameof(ConnectionString));
+            return new DBConnectionMySQL(ConnectionString, new MySqlConnectionStringBuilder(ConnectionString));
+        }
+
         public override string ConnectionString
         {
             get 
             {
+                if (raw != null) return raw;
                 var sqlBuilder = new MySqlConnectionStringBuilder
                 {
                     Server = Server,

@@ -20,7 +20,8 @@
     <DefineConstants>$(DefineConstants);MSSQL_MICROSOFT</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'net20'">
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.3" />
+    <!-- 가장 낮은 판으로 참조한다 (프로그램이 더 높은 판을 쓰면 그것이 쓰인다) -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net20'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
