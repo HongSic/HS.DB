@@ -22,6 +22,8 @@ namespace HS.Database
         /// <summary>종류 이름 (DBConnection.Kind 와 같은 값).</summary>
         public abstract string Kind { get; }
         public abstract int DefaultPort { get; }
+        /// <summary>이 종류의 SQL 쓰기 규칙 (연결 없이).</summary>
+        public abstract DBDialect Dialect { get; }
         /// <summary>같은 구현을 가리키는 다른 종류 이름 (예: MySQL 의 "MariaDB").</summary>
         public virtual string[] Aliases { get { return null; } }
 

@@ -46,6 +46,8 @@ namespace HS.Database
         public abstract DBManager Open();
 #if !NET20
         public abstract Task<DBManager> OpenAsync();
+        /// <summary>취소할 수 있게 연다 (기본 구현은 열기 전에만 취소를 본다).</summary>
+        public virtual Task<DBManager> OpenAsync(System.Threading.CancellationToken Cancel) { Cancel.ThrowIfCancellationRequested(); return OpenAsync(); }
 #endif
 
 

@@ -8,6 +8,7 @@ namespace HS.Database
     {
         public override string Kind => DBConnectionPostgreSQL.KIND;
         public override int DefaultPort => DBConnectionPostgreSQL.PORT;
+        public override DBDialect Dialect => DBDialectPostgreSQL.Instance;
         public override string[] Aliases => new[] { "Postgres", "Npgsql" };
         public override DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => DBConnectionPostgreSQL.Create(Server, ID, PW, DB, Timeout, Param);
 

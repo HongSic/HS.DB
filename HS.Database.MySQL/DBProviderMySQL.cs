@@ -13,6 +13,7 @@ namespace HS.Database
     {
         public override string Kind => DBConnectionMySQL.KIND;
         public override int DefaultPort => DBConnectionMySQL.PORT;
+        public override DBDialect Dialect => DBDialectMySQL.Instance;
         public override string[] Aliases => new[] { "MariaDB" };
         public override DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => DBConnectionMySQL.Create(Server, ID, PW, DB, Timeout, Param);
 

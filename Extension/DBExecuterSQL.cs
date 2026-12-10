@@ -1187,9 +1187,8 @@ namespace HS.Database.Extension
             using (var Stmt = SQLMaxPrepare(Manager, Table, Column, Where))
                 return GetValue(Manager, await Stmt.ExecuteOnceAsync(), Close);
         }
-#endif
-        public static object SQLMaxAsync(this DBManager Manager, string Table, string Column, params ColumnWhere[] Where) => SQLMaxAsync(Manager, Table, Column, Where, false);
-#if !NET20
+        // (원본은 반환 형식이 object 여서 Task 가 그대로 object 로 나갔다)
+        public static Task<object> SQLMaxAsync(this DBManager Manager, string Table, string Column, params ColumnWhere[] Where) => SQLMaxAsync(Manager, Table, Column, Where, false);
         public static Task<object> SQLMaxAsync<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where, bool Close = false) => SQLMaxAsync(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
 #endif
 
@@ -1259,7 +1258,7 @@ namespace HS.Database.Extension
             var properties = type.GetProperties(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             var fields = type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
-            var func = new Action<dynamic, Type>((Info, Type) =>
+            var func = new ApplyAction((Info, Type) =>
             {
                 foreach (SQLColumnAttribute column in Info.GetCustomAttributes(SQLColumnAttribute.ClassType, false))
                 {
@@ -1326,7 +1325,7 @@ namespace HS.Database.Extension
             var Columns = new Dictionary<string, ColumnData>();
             var Sorts = new List<SQLSortAttribute>(10);
 
-            var func = new BuildAction<dynamic, Type>((Info, Type) => 
+            var func = new BuildAction<ColumnMember, Type>((Info, Type) => 
             {
                 SQLColumnAttribute col = null;
                 SQLWhereAttribute iswhere = null;
@@ -1439,9 +1438,9 @@ namespace HS.Database.Extension
 
         internal class ColumnData
         {
-            public ColumnData(SQLColumnAttribute Column, dynamic Info, Type Type, SQLWhereAttribute Where) { this.Column = Column; this.Info = Info; this.Type = Type; this.Where = Where; }
+            public ColumnData(SQLColumnAttribute Column, ColumnMember Info, Type Type, SQLWhereAttribute Where) { this.Column = Column; this.Info = Info; this.Type = Type; this.Where = Where; }
 
-            public dynamic Info;
+            public ColumnMember Info;
             public SQLColumnAttribute Column;
             public SQLWhereAttribute Where;
             public Type Type;
@@ -1461,5 +1460,6 @@ namespace HS.Database.Extension
         }
 
         private delegate string BuildAction<T1, T2>(T1 Info, T2 Type);
+        private delegate void ApplyAction(ColumnMember Info, Type Type);
     }
 }

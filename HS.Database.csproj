@@ -18,8 +18,6 @@
   <!-- .NET Framework 2.0: Task / async / LINQ 가 없어서 비동기 멤버는 빠진다 (#if !NET20) -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net20'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <!-- Extension (특성으로 표를 다루는 부분) 은 dynamic 을 써서 net20 에서는 뺀다 -->
-    <Compile Remove="Extension\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,11 +25,6 @@
     <None Remove="HS.Database.*\**" />
     <Compile Remove="Result\DBResultGetter.cs" />
     <None Include="Result\DBResultGetter.cs" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)' != 'net20'">
-    <!-- dynamic 을 쓰는 코드 (Extension, DBUtils) 에 필요 -->
-    <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
   </ItemGroup>
 
   <ItemGroup>

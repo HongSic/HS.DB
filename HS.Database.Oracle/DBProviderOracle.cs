@@ -13,6 +13,7 @@ namespace HS.Database
     {
         public override string Kind => DBConnectionOracle.KIND;
         public override int DefaultPort => DBConnectionOracle.PORT;
+        public override DBDialect Dialect => new DBDialectOracle();
         public override DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => DBConnectionOracle.Create(Server, ID, PW, DB, Timeout, Param);
 
         public static void Register() => Register(new DBProviderOracle());

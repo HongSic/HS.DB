@@ -55,7 +55,7 @@ namespace HS.Database.Extension
             List<ColumnWhere> Where = WhereInclude ? new List<ColumnWhere>(10) : null;
             List<ColumnOrderBy> Sort = new List<ColumnOrderBy>(10);
 
-            var func = new BuildAction<dynamic, Type>((Info, Type) =>
+            var func = new BuildAction<ColumnMember, Type>((Info, Type) =>
             {
                 var column = _GetColumns(Info, Type);
                 if (column != null)
@@ -93,7 +93,7 @@ namespace HS.Database.Extension
             return new ListData(Columns, Where, Sort);
         }
 
-        private static ColumnDataReflect _GetColumns(dynamic Info, Type type)
+        private static ColumnDataReflect _GetColumns(ColumnMember Info, Type type)
         {
             foreach (SQLColumnAttribute column in Info.GetCustomAttributes(SQLColumnType, false))
             {

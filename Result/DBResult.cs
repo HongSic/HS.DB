@@ -4,7 +4,11 @@ using System.Collections.Generic;
 
 namespace HS.Database.Result
 {
-    public abstract class DBResult : IEnumerator<object[]>, IDisposable
+    /// <summary>
+    /// 질의 결과. 한 줄씩 앞으로만 읽는다.
+    /// <code>foreach (var row in result) row.Get&lt;int&gt;("id")</code> — row 는 결과 자신이고 지금 줄을 가리킨다.
+    /// </summary>
+    public abstract class DBResult : IEnumerator<object[]>, IEnumerable<DBResult>, IDisposable
     {
         int _Offset = -1;
 
@@ -38,16 +42,23 @@ namespace HS.Database.Result
             return null;
         }
 
+        #region foreach
+        public IEnumerator<DBResult> GetEnumerator() { while (MoveNext()) yield return this; }
+        IEnumerator IEnumerable.GetEnumerator() { return GetEnumerator(); }
+        /// <summary>다음 줄로 (MoveNext 와 같다).</summary>
+        public bool Read() { return MoveNext(); }
+        #endregion
+
         #region 형식 있는 읽기
         public virtual bool IsNull(int Index) { var v = this[Index]; return v == null || v is DBNull; }
         public virtual bool IsNull(string Column) { var v = this[Column]; return v == null || v is DBNull; }
         /// <summary>지금 행의 값을 T 로 (NULL 이면 T 의 기본값, 형식이 다르면 바꿔서).</summary>
-        public virtual T Get<T>(int Index) { return Convert<T>(this[Index]); }
-        public virtual T Get<T>(string Column) { return Convert<T>(this[Column]); }
-        public virtual T Get<T>(int Index, T Default) { return IsNull(Index) ? Default : Convert<T>(this[Index]); }
-        public virtual T Get<T>(string Column, T Default) { return IsNull(Column) ? Default : Convert<T>(this[Column]); }
+        public virtual T Get<T>(int Index) { return ConvertTo<T>(this[Index]); }
+        public virtual T Get<T>(string Column) { return ConvertTo<T>(this[Column]); }
+        public virtual T Get<T>(int Index, T Default) { return IsNull(Index) ? Default : ConvertTo<T>(this[Index]); }
+        public virtual T Get<T>(string Column, T Default) { return IsNull(Column) ? Default : ConvertTo<T>(this[Column]); }
 
-        protected static T Convert<T>(object Value)
+        public static T ConvertTo<T>(object Value)
         {
             if (Value == null || Value is DBNull) return default(T);
             if (Value is T) return (T)Value;

@@ -166,7 +166,7 @@ namespace HS.Database.Extension
                 bool GroupFirst = true;
                 foreach (var group in GroupBy)
                 {
-                    if (!string.IsNullOrWhiteSpace(group))
+                    if (!HS.Utils.Text.StringUtils.IsNullOrWhiteSpace(group))
                     {
                         if (GroupFirst) { sb.Append($" GROUP BY {group}"); GroupFirst = false; }
                         else sb.Append($", {group}");

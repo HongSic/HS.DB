@@ -58,9 +58,10 @@ namespace HS.Database.Connection
             return ManagerSQL;
         }
 #if !NET20
-        public override async Task<DBManager> OpenAsync()
+        public override Task<DBManager> OpenAsync() => OpenAsync(System.Threading.CancellationToken.None);
+        public override async Task<DBManager> OpenAsync(System.Threading.CancellationToken Cancel)
         {
-            await DbConnector.OpenAsync().ConfigureAwait(false);
+            await DbConnector.OpenAsync(Cancel).ConfigureAwait(false);
             await OnOpenedAsync().ConfigureAwait(false);
             return ManagerSQL;
         }

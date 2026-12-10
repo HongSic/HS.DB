@@ -38,9 +38,9 @@ namespace HS.Database.Extension
 
     public class ColumnDataReflect : ColumnData
     {
-        public dynamic Info { get; private set; }
+        public ColumnMember Info { get; private set; }
         public Type TypeRef { get; private set; }
-        internal ColumnDataReflect(string ColumnName, ColumnType Type, dynamic Info, Type TypeRef) : base(ColumnName, Type)
+        internal ColumnDataReflect(string ColumnName, ColumnType Type, ColumnMember Info, Type TypeRef) : base(ColumnName, Type)
         {
             this.Info = Info;
             this.TypeRef = TypeRef;

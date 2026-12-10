@@ -47,10 +47,10 @@ namespace HS.Database.Tests
             {
                 // 매개변수 (한글, 따옴표, 날짜, BLOB) 와 새 행 번호
                 var args = new DBParam[] { new DBParamSQL(p + "name", "O'Brien 한글"), new DBParamSQL(p + "at", when, DbType.DateTime), new DBParamSQL(p + "data", blob, DbType.Binary), new DBParamSQL(p + "num", 1.5) };
-                if (oracle) Assert.Equal(1, m.ExecuteNonQuery(insert, args));
+                if (oracle) Assert.Equal(1L, Convert.ToInt64(m.ExecuteInsertKey(insert, "id", args)));
                 else
                 {
-                    Assert.Equal(1L, Convert.ToInt64(m.ExecuteInsert(insert, args)));
+                    Assert.Equal(1L, Convert.ToInt64(m.ExecuteInsertKey(insert, "id", args)));
                     Assert.Equal(2L, Convert.ToInt64(await m.ExecuteInsertAsync(insert + ";", new DBParamSQL(p + "name", null), new DBParamSQL(p + "at", null, DbType.DateTime), new DBParamSQL(p + "data", null, DbType.Binary), new DBParamSQL(p + "num", null, DbType.Double))));
                 }
                 if (oracle) m.ExecuteNonQuery(insert, new DBParamSQL(p + "name", null), new DBParamSQL(p + "at", null, DbType.DateTime), new DBParamSQL(p + "data", null, DbType.Binary), new DBParamSQL(p + "num", null, DbType.Double));
@@ -83,18 +83,46 @@ namespace HS.Database.Tests
                     Assert.Equal(2.25, r.Get<double>(3));
                 }
 
-                // 트랜잭션: 되돌리기 / 확정
-                m.StartTransaction();
-                Assert.True(m.IsTransactionMode);
-                m.ExecuteNonQuery($"DELETE FROM {T}");
-                Assert.Equal(0L, Convert.ToInt64(m.ExecuteOnce($"SELECT COUNT(*) FROM {T}")));
-                m.RollbackTransaction();
+                // 트랜잭션: 되돌리기 / Commit 없이 닫기 / 확정
+                using (var tx = m.BeginTransaction())
+                {
+                    Assert.True(m.IsTransactionMode);
+                    Assert.Throws<InvalidOperationException>(() => m.BeginTransaction());   // 한 번에 하나
+                    m.ExecuteNonQuery($"DELETE FROM {T}");
+                    Assert.Equal(0L, m.ExecuteOnce<long>($"SELECT COUNT(*) FROM {T}"));
+                    tx.Rollback();
+                    Assert.True(tx.IsCompleted);
+                    Assert.Throws<InvalidOperationException>(() => tx.Commit());
+                }
                 Assert.False(m.IsTransactionMode);
-                Assert.Equal(3L, Convert.ToInt64(m.ExecuteOnce($"SELECT COUNT(*) FROM {T}")));
-                m.StartTransaction();
-                m.ExecuteNonQuery($"DELETE FROM {T} WHERE id = {p}id", new DBParamSQL(p + "id", 2));
-                m.CommitTransaction();
-                Assert.Equal(2L, Convert.ToInt64(await m.ExecuteOnceAsync($"SELECT COUNT(*) FROM {T}")));
+                Assert.Equal(3L, m.ExecuteOnce<long>($"SELECT COUNT(*) FROM {T}"));
+                try
+                {
+                    using (m.BeginTransaction())
+                    {
+                        m.ExecuteNonQuery($"DELETE FROM {T}");
+                        throw new ApplicationException("중간에 실패");
+                    }
+                }
+                catch (ApplicationException) { }
+                Assert.False(m.IsTransactionMode);
+                Assert.Equal(3L, m.ExecuteOnce<long>($"SELECT COUNT(*) FROM {T}"));   // Commit 없이 닫히면 되돌린다
+                using (var tx = m.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    m.ExecuteNonQuery($"DELETE FROM {T} WHERE id = {p}id", new DBParamSQL(p + "id", 2));
+                    tx.Commit();
+                }
+                Assert.Equal(2L, await m.ExecuteOnceAsync<long>($"SELECT COUNT(*) FROM {T}", CancellationToken.None));
+
+                // foreach / 한 줄씩 바꿔 읽기
+                var ids = new List<int>();
+                using (var r = m.Execute($"SELECT id, name FROM {T} ORDER BY id")) foreach (var row in r) ids.Add(row.Get<int>("id"));
+                Assert.Equal(new[] { 1, 3 }, ids);
+                Assert.Equal(new[] { "O'Brien 한글", "it's \\ back" }, m.Query($"SELECT name FROM {T} ORDER BY id", row => row.Get<string>(0)));
+                Assert.Equal(new[] { 3 }, await m.QueryAsync($"SELECT id FROM {T} WHERE id > {p}id", row => row.Get<int>(0), new DBParamSQL(p + "id", 1)));
+                Assert.Equal(3, m.QueryFirst($"SELECT id FROM {T} ORDER BY id DESC", row => row.Get<int>(0)));
+                Assert.Null(m.QueryFirst($"SELECT name FROM {T} WHERE id = -1", row => row.Get<string>(0)));
+                Assert.Null(m.ExecuteOnce<int?>($"SELECT num FROM {T} WHERE id = -1"));
 
                 // 쪽 나누기: id 1, 3 중 둘째
                 using (var r = await m.ExecuteAsync(m.ApplyLimitBuild($"SELECT id FROM {T} ORDER BY id", 1, 1)))
@@ -134,7 +162,6 @@ namespace HS.Database.Tests
             }
             finally
             {
-                if (m.IsTransactionMode) m.RollbackTransaction();
                 Drop(m);
             }
         }

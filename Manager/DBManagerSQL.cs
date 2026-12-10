@@ -26,12 +26,16 @@ namespace HS.Database.Manager
         public DbConnection DbConnector => conn.DbConnector;
 
         #region Transaction
-        private DbTransaction _Transaction;
-        public override void StartTransaction() { _Transaction = DbConnector.BeginTransaction(); }
-        public override void StartTransaction(IsolationLevel isolation) { _Transaction = DbConnector.BeginTransaction(isolation); }
-        public override void CommitTransaction() { var t = _Transaction; _Transaction = null; if (t != null) using (t) t.Commit(); }
-        public override void RollbackTransaction() { var t = _Transaction; _Transaction = null; if (t != null) using (t) t.Rollback(); }
-        public override DbTransaction Transaction => _Transaction;
+        private DBTransaction _Transaction;
+        public override DBTransaction BeginTransaction() { return Begin(DbConnector.BeginTransaction()); }
+        public override DBTransaction BeginTransaction(IsolationLevel isolation) { return Begin(DbConnector.BeginTransaction(isolation)); }
+        DBTransaction Begin(DbTransaction Transaction)
+        {
+            // 드라이버가 겹친 트랜잭션을 이미 막지만, 막지 않는 드라이버도 같은 동작이 되게
+            if (_Transaction != null) { Transaction.Dispose(); throw new System.InvalidOperationException("이미 열린 트랜잭션이 있습니다"); }
+            return _Transaction = new DBTransaction(Transaction, t => { if (_Transaction == t) _Transaction = null; });
+        }
+        public override DbTransaction Transaction => _Transaction == null ? null : _Transaction.DbTransaction;
         #endregion
 
         /// <summary>드라이버 명령을 만든다 (트랜잭션 중이면 그 트랜잭션으로, 매개변수 포함). 닫는 것은 받은 쪽.</summary>
@@ -39,7 +43,7 @@ namespace HS.Database.Manager
         {
             var cmd = DbConnector.CreateCommand();
             cmd.CommandText = SQLQuery;
-            if (_Transaction != null) cmd.Transaction = _Transaction;
+            if (_Transaction != null) cmd.Transaction = _Transaction.DbTransaction;
             if (CommandTimeout >= 0) cmd.CommandTimeout = CommandTimeout;
             for (int i = 0; Params != null && i < Params.Length; i++) cmd.Parameters.Add(Params[i].ToParameter(cmd));
             return cmd;
@@ -94,8 +98,8 @@ namespace HS.Database.Manager
 
         public override void Dispose()
         {
-            var t = _Transaction; _Transaction = null;
-            if (t != null) try { t.Dispose(); } catch { }
+            var t = _Transaction;
+            if (t != null) t.Dispose();   // 확정하지 않은 것은 되돌린다
             conn.Close();
         }
     }

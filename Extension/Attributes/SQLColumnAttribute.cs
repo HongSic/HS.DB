@@ -1,3 +1,4 @@
+using HS.Database.Extension;
 using HS.Utils.Convert;
 using System;
 using System.Diagnostics;
@@ -163,14 +164,14 @@ namespace HS.Database.Extension.Attributes
         public static string GetColumnFromName<T>(string Name, out SQLColumnAttribute Column)
         {
             Column = null;
-            if (string.IsNullOrWhiteSpace(Name)) { return null; }
+            if (HS.Utils.Text.StringUtils.IsNullOrWhiteSpace(Name)) { return null; }
             Type type = typeof(T);
 
             string ColName = _GetColumnFromName(type.GetProperty(Name), out Column);
             if (ColName == null) return _GetColumnFromName(type.GetField(Name), out Column);
             return ColName;
         }
-        private static string _GetColumnFromName(dynamic Info, out SQLColumnAttribute Column)
+        private static string _GetColumnFromName(ColumnMember Info, out SQLColumnAttribute Column)
         {
             Column = null;
             if (Info != null)

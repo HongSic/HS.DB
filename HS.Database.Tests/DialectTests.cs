@@ -99,16 +99,27 @@ namespace HS.Database.Tests
             Assert.Equal("HEXTORAW('0AFF')", m.GetDBValue(new byte[] { 10, 255 }));
             Assert.Null(m.LastInsertSQL);
             Assert.Throws<NotSupportedException>(() => m.GetLastInsert("t"));
+            Assert.Throws<NotSupportedException>(() => DBProvider.Get("Oracle").Dialect.GetLastInsert("t"));
+            Assert.True(m.BindByName);   // 기본: 이름으로 묶기
             Assert.Throws<NotSupportedException>(() => m.ExecuteInsert("INSERT INTO t VALUES (1)"));
             Assert.Contains("rnum > 20", m.ApplyLimitBuild("SELECT 1 FROM DUAL", 20, 10));
             Assert.DoesNotContain(";", m.ApplyLimitBuild("SELECT 1 FROM DUAL", 20, 10));
         }
 
         [Fact]
+        public void 방언은_연결_없이()
+        {
+            Assert.Equal("[a]", DBProvider.Get("MSSQL").Dialect.GetQuote("a"));
+            Assert.Equal("`a`", DBProvider.Get("MariaDB").Dialect.GetQuote("a"));
+            Assert.Equal("SELECT lastval()", DBProvider.Get("PostgreSQL").Dialect.LastInsertSQL);
+            Assert.Equal("MSSQL", Manager("MSSQL").Kind);
+        }
+
+        [Fact]
         public void Oracle_명령_설정()
         {
             var m = (DBManagerOracle)Manager("Oracle");
-            m.BindByName = true; m.InitialLOBFetchSize = -1; m.CommandTimeout = 9;
+            m.InitialLOBFetchSize = -1; m.CommandTimeout = 9;
             using (var cmd = (Oracle.ManagedDataAccess.Client.OracleCommand)m.CreateCommand("SELECT :a FROM DUAL", new HS.Database.Param.DBParamSQL(":a", 1)))
             {
                 Assert.True(cmd.BindByName);

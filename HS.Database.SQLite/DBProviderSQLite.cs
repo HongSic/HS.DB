@@ -8,6 +8,7 @@ namespace HS.Database
     {
         public override string Kind => DBConnectionSQLite.KIND;
         public override int DefaultPort => DBConnectionSQLite.PORT;
+        public override DBDialect Dialect => DBDialectSQLite.Instance;
         public override DBConnection Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => DBConnectionSQLite.Create(Server, ID, PW, DB, Timeout, Param);
 
         public static void Register() => Register(new DBProviderSQLite());

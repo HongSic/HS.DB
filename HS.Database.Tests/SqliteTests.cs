@@ -66,10 +66,74 @@ namespace HS.Database.Tests
             using (var m = DBConnectionSQLite.Connect(path))
             {
                 m.ExecuteNonQuery("CREATE TABLE b (v INTEGER)");
-                m.StartTransaction();
+                m.BeginTransaction();
                 m.ExecuteNonQuery("INSERT INTO b VALUES (1)");
             }
             using (var m = DBConnectionSQLite.Connect(path)) Assert.Equal(0L, (long)m.ExecuteOnce("SELECT COUNT(*) FROM b"));
+        }
+    }
+
+    public class FactoryTests : IDisposable
+    {
+        readonly string path = Path.Combine(Path.GetTempPath(), "hsdb_" + Guid.NewGuid().ToString("N") + ".db");
+        public void Dispose()
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { File.Delete(path); } catch { }
+        }
+
+        [Fact]
+        public async Task 여러_작업이_공장_하나를_같이_쓴다()
+        {
+            var factory = DBFactory.Create("SQLite", path, null, null, null, 30);
+            factory.CommandTimeout = 13;
+            Assert.Equal("SQLite", factory.Kind);
+            Assert.Equal("\"a\"", factory.Dialect.GetQuote("a"));
+            Assert.True(factory.TryOpen(out var error)); Assert.Null(error);
+
+            using (var m = factory.Open())
+            {
+                Assert.Equal(13, m.CommandTimeout);
+                m.ExecuteNonQuery("PRAGMA journal_mode = WAL");
+                m.ExecuteNonQuery("CREATE TABLE c (id INTEGER PRIMARY KEY AUTOINCREMENT, worker INTEGER)");
+            }
+
+            var tasks = new List<Task>();
+            for (int w = 0; w < 8; w++)
+            {
+                int worker = w;
+                tasks.Add(Task.Run(async () =>
+                {
+                    for (int i = 0; i < 25; i++)
+                        using (var m = await factory.OpenAsync())
+                        using (var tx = m.BeginTransaction())
+                        {
+                            await m.ExecuteNonQueryAsync("INSERT INTO c (worker) VALUES (@w)", new DBParamSQL("@w", worker));
+                            tx.Commit();
+                        }
+                }));
+            }
+            await Task.WhenAll(tasks);
+
+            using (var m = factory.Open())
+            {
+                Assert.Equal(200L, m.ExecuteOnce<long>("SELECT COUNT(*) FROM c"));
+                Assert.Equal(8L, m.ExecuteOnce<long>("SELECT COUNT(DISTINCT worker) FROM c"));
+            }
+        }
+
+        [Fact]
+        public void 없는_종류는_예외() { Assert.Throws<NotSupportedException>(() => DBFactory.Create("NoSuchDB", "x", null, null, null)); }
+
+        [Fact]
+        public async Task 열기_취소()
+        {
+            var factory = DBFactory.Create("SQLite", path, null, null, null);
+            using (var cts = new System.Threading.CancellationTokenSource())
+            {
+                cts.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => factory.OpenAsync(cts.Token));
+            }
         }
     }
 

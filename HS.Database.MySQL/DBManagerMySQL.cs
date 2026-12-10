@@ -15,8 +15,8 @@ namespace HS.Database.Manager
     {
         private DBConnectionMySQL conn;
 
-        public override string GetQuote(string Keyword) => $"`{Keyword}`";
-        public override string ApplyLimitBuild(string SQLQuery, int Offset, int Count) => Count > 0 ? $"{SQLQuery} LIMIT {Offset}, {Count}" : SQLQuery;
+
+        public override DBDialect Dialect => DBDialectMySQL.Instance;
 
         internal DBManagerMySQL(DBConnectionMySQL Connector) : base(Connector)
         {
@@ -33,11 +33,6 @@ namespace HS.Database.Manager
         public Task<int> ExecuteRawNonQueryAsync(string SQLQuery, params DBParam[] param) => ExecuteNonQueryAsync(SQLQuery, param);
         #endregion
 
-        public override string GetLastInsert(string Table) => "SELECT LAST_INSERT_ID()";
-        public override string LastInsertSQL => "SELECT LAST_INSERT_ID()";
-        // MySQL / MariaDB 는 글자 안의 역슬래시가 탈출 문자다
-        public override string GetDBValue(object Value) => HS.Utils.DBUtils.GetDBString(Value, true);
-        public override string GetResetAutoIncrease(string Table) => $"ALTER TABLE {Table} AUTO_INCREMENT=1";
 
         /// <summary>트랜잭션 없이 명령만 만든다 (옛 API — 새 코드는 CreateCommand).</summary>
         public static MySqlCommand CommandBuilder(MySqlConnection Connect, string SQLQuery, params DBParam[] Params)

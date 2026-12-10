@@ -8,31 +8,28 @@ using System.Threading.Tasks;
 using HS.Database.Manager;
 using System.Data.Common;
 using System.Data;
+using System.Collections.Generic;
 using HS.Utils;
 
 namespace HS.Database
 {
+    /// <summary>결과의 지금 줄을 값 하나로 바꾼다.</summary>
+    public delegate T DBRowMapper<T>(DBResult Row);
+
     public abstract class DBManager : IDisposable
     {
         public abstract DBConnection Connector { get; }
-        public virtual string Kind { get { return Connector.Kind; } }
+        public virtual string Kind { get { return Dialect.Kind; } }
 
-        /// <summary>
-        /// Prepare (Statement) 를 사용시 접두어
-        /// </summary>
-        public virtual char StatementPrefix { get { return '@'; } }
-        public abstract string GetQuote(string Keyword);
+        /// <summary>이 DB 종류의 SQL 쓰기 규칙.</summary>
+        public abstract DBDialect Dialect { get; }
 
-        public string GetStatementPrefix() => StatementPrefix == '\0' ? null : StatementPrefix.ToString();
-        public virtual string GetDBValue(object Value) => DBUtils.GetDBString(Value);
-        /// <summary>
-        /// Add LIMIT / OFFSET Query
-        /// </summary>
-        /// <param name="SQLQuery"></param>
-        /// <param name="Offset"></param>
-        /// <param name="Count"></param>
-        /// <returns></returns>
-        public abstract string ApplyLimitBuild(string SQLQuery, int Offset, int Count);
+        // 방언으로 넘기는 지름길
+        public char StatementPrefix { get { return Dialect.StatementPrefix; } }
+        public string GetStatementPrefix() => Dialect.GetStatementPrefix();
+        public string GetQuote(string Keyword) => Dialect.GetQuote(Keyword);
+        public string GetDBValue(object Value) => Dialect.GetDBValue(Value);
+        public string ApplyLimitBuild(string SQLQuery, int Offset, int Count) => Dialect.ApplyLimitBuild(SQLQuery, Offset, Count);
 
         /// <summary>
         /// 명령 하나가 기다리는 시간 (초). 0 은 끝없이, 음수 (기본) 는 드라이버 기본값.
@@ -42,10 +39,13 @@ namespace HS.Database
 
         public abstract DBCommand Prepare(string SQLQuery);
 
-        public abstract void StartTransaction();
-        public abstract void StartTransaction(IsolationLevel isolation);
-        public abstract void CommitTransaction();
-        public abstract void RollbackTransaction();
+        /// <summary>
+        /// 트랜잭션을 연다. 돌려준 객체를 using 으로 감싸고 끝에 Commit 을 부른다 — Commit 없이 닫히면 되돌린다.
+        /// 열려 있는 동안 이 관리자의 모든 명령이 그 트랜잭션으로 실행된다. 한 번에 하나만 열 수 있다.
+        /// </summary>
+        public abstract DBTransaction BeginTransaction();
+        public abstract DBTransaction BeginTransaction(IsolationLevel isolation);
+        /// <summary>지금 열려 있는 드라이버 트랜잭션 (없으면 null).</summary>
         public abstract DbTransaction Transaction { get; }
 
         public virtual bool IsTransactionMode => Transaction != null;
@@ -107,7 +107,7 @@ namespace HS.Database
         /// INSERT 와 같은 명령 안에서 방금 넣은 행의 자동 증가 값을 읽는 SQL (지원하지 않는 DBMS 는 null).
         /// <see cref="GetLastInsert"/> 와 달리 다른 명령 / 트리거의 값이 섞이지 않는다.
         /// </summary>
-        public virtual string LastInsertSQL => null;
+        public string LastInsertSQL => Dialect.LastInsertSQL;
         /// <summary>INSERT 문에 새 행 번호를 읽는 문을 붙인다.</summary>
         protected string BuildInsertSQL(string SQLQuery)
         {
@@ -124,17 +124,40 @@ namespace HS.Database
         #endregion
 
         /// <summary>
-        /// DBMS 별 LastInsertQuery 반환 (따로 실행하는 SQL — 될 수 있으면 <see cref="ExecuteInsert"/>)
+        /// INSERT 를 실행하고 KeyColumn (자동 증가 열) 의 새 값을 돌려준다.
+        /// 기본은 <see cref="ExecuteInsert"/> 와 같고, 그것을 지원하지 않는 Oracle 은 RETURNING 열 INTO 로 읽는다.
         /// </summary>
-        /// <param name="Table"></param>
-        /// <returns></returns>
-        public abstract string GetLastInsert(string Table);
+        public virtual object ExecuteInsertKey(string SQLQuery, string KeyColumn, params DBParam[] param) => ExecuteInsert(SQLQuery, param);
 
-        /// <summary>
-        /// 자동 증가 값을 처음으로 되돌리는 SQL (지원하지 않는 DBMS 는 null)
-        /// </summary>
-        public virtual string GetResetAutoIncrease(string Table) => null;
-        public static string GetResetAutoIncrease(DBManager Manager, string Table) => Manager.GetResetAutoIncrease(Table);
+        public string GetLastInsert(string Table) => Dialect.GetLastInsert(Table);
+        public string GetResetAutoIncrease(string Table) => Dialect.GetResetAutoIncrease(Table);
+
+        #region 한 줄씩 바꿔 읽기
+        /// <summary>질의 결과의 줄마다 Map 을 불러 목록으로 만든다.</summary>
+        public virtual List<T> Query<T>(string SQLQuery, DBRowMapper<T> Map, params DBParam[] param)
+        {
+            var list = new List<T>();
+            using (var result = Execute(SQLQuery, param)) while (result.MoveNext()) list.Add(Map(result));
+            return list;
+        }
+        /// <summary>첫 줄만 (없으면 T 의 기본값).</summary>
+        public virtual T QueryFirst<T>(string SQLQuery, DBRowMapper<T> Map, params DBParam[] param)
+        {
+            using (var result = Execute(SQLQuery, param)) return result.MoveNext() ? Map(result) : default(T);
+        }
+        /// <summary>첫 줄 첫 칸을 T 로 (NULL 이거나 줄이 없으면 T 의 기본값).</summary>
+        public virtual T ExecuteOnce<T>(string SQLQuery, params DBParam[] param) => DBResult.ConvertTo<T>(ExecuteOnce(SQLQuery, param));
+#if !NET20
+        public virtual async Task<List<T>> QueryAsync<T>(string SQLQuery, DBRowMapper<T> Map, CancellationToken Cancel, params DBParam[] param)
+        {
+            var list = new List<T>();
+            using (var result = await ExecuteAsync(SQLQuery, Cancel, param).ConfigureAwait(false)) while (result.MoveNext()) list.Add(Map(result));
+            return list;
+        }
+        public virtual Task<List<T>> QueryAsync<T>(string SQLQuery, DBRowMapper<T> Map, params DBParam[] param) => QueryAsync(SQLQuery, Map, CancellationToken.None, param);
+        public virtual async Task<T> ExecuteOnceAsync<T>(string SQLQuery, CancellationToken Cancel, params DBParam[] param) => DBResult.ConvertTo<T>(await ExecuteOnceAsync(SQLQuery, Cancel, param).ConfigureAwait(false));
+#endif
+        #endregion
 
         public abstract void Dispose();
     }
