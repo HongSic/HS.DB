@@ -1,7 +1,9 @@
 using HS.DB.Result;
 using System;
 using System.Data;
+#if !NET20
 using System.Threading.Tasks;
+#endif
 
 namespace HS.DB.Command
 {
@@ -21,15 +23,21 @@ namespace HS.DB.Command
         }
 
         public abstract DBResult Excute();
+#if !NET20
         public abstract Task<DBResult> ExcuteAsync();
+#endif
 
 
         public abstract int ExcuteNonQuery();
+#if !NET20
         public abstract Task<int> ExcuteNonQueryAsync();
+#endif
 
 
         public abstract object ExcuteOnce();
+#if !NET20
         public abstract Task<object> ExcuteOnceAsync();
+#endif
 
         public abstract void Dispose();
     }

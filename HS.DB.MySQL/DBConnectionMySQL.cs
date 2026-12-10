@@ -4,22 +4,26 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
+#if NET20
+using DBParamMap = System.Collections.Generic.IDictionary<string, string>;
+#else
+using DBParamMap = System.Collections.Generic.IReadOnlyDictionary<string, string>;
+#endif
 
 namespace HS.DB.Connection
 {
-    public class DBConnectionMySQL : DBConnection
+    public class DBConnectionMySQL : DBConnectionSQL
     {
         public const int PORT = 3306;
         public const string KIND = "MySQL";
 
         DBManagerMySQL manager;
-        private DBConnectionMySQL(string Server, string ID, string PW, string DB, int Timeout, IReadOnlyDictionary<string, string> Param) : base(Server, ID, PW, DB, Timeout, Param)
+        private DBConnectionMySQL(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param) : base(Server, ID, PW, DB, Timeout, Param)
         {
             this.Param = Param;
             manager = new DBManagerMySQL(this);
             Connector = new MySqlConnection(ConnectionString);
-            //System.Console.WriteLine(ConnectionString);
-            Connector.StateChange += (object sender, StateChangeEventArgs e) => OnDBStatusChanged(this, Status);
+            Attach(Connector, manager);
         }
 
         public override string ConnectionString
@@ -35,7 +39,7 @@ namespace HS.DB.Connection
                     Database = DB,
                     ConnectionTimeout = (uint)Timeout,
                 };
-                foreach (var pair in Param)
+                if (Param != null) foreach (var pair in Param)
                 {
                     if (string.Equals(pair.Key, "Port", StringComparison.InvariantCultureIgnoreCase))
                     {
@@ -51,33 +55,6 @@ namespace HS.DB.Connection
         public MySqlConnection Connector { get; private set; }
 
         public override string Kind { get { return KIND; } }
-        public override DBStatus Status
-        {
-            get
-            {
-                switch (Connector.State)
-                {
-                    case ConnectionState.Broken: return DBStatus.Fail;
-                    case ConnectionState.Closed: return DBStatus.Closed;
-                    case ConnectionState.Connecting: return DBStatus.Opening;
-                    default: return DBStatus.Opened;
-                }
-            }
-        }
-        public override string ServerVersion => Connector.ServerVersion;
-
-
-        public override DBManager Open()
-        {
-            Connector.Open();
-            return manager;
-        }
-        public override async Task<DBManager> OpenAsync()
-        {
-            await Connector.OpenAsync();
-            return manager;
-        }
-        internal void Close() { try { Connector?.Close(); } catch { } }
 
         public static implicit operator MySqlConnection(DBConnectionMySQL connection) { return connection.Connector; }
         public static implicit operator DBConnectionMySQL(MySqlConnection connector) { return FromConnector(connector); }
@@ -111,7 +88,9 @@ namespace HS.DB.Connection
                 { "Port", Port.ToString() },
             });
         }
-        public static DBManagerMySQL Connect(string Server, string ID, string PW, string DB, int Timeout, IReadOnlyDictionary<string, string> Param)
+        /// <summary>연결을 만들기만 한다 (열지 않음).</summary>
+        public static DBConnectionMySQL Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => new DBConnectionMySQL(Server, ID, PW, DB, Timeout, Param);
+        public static DBManagerMySQL Connect(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param)
         {
             DBConnectionMySQL conn = new DBConnectionMySQL(Server, ID, PW, DB, Timeout, Param);
             return (DBManagerMySQL)conn.Open();
@@ -125,7 +104,7 @@ namespace HS.DB.Connection
                 { "Port", Port.ToString() },
             });
         }
-        public static async Task<DBManagerMySQL> ConnectAsync(string Server, string ID, string PW, string DB, int Timeout, IReadOnlyDictionary<string, string> Param)
+        public static async Task<DBManagerMySQL> ConnectAsync(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param)
         {
             DBConnectionMySQL conn = new DBConnectionMySQL(Server, ID, PW, DB, Timeout, Param);
             return (DBManagerMySQL)await conn.OpenAsync();

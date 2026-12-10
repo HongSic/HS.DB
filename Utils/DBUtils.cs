@@ -1,8 +1,3 @@
-#if MSSQL_MICROSOFT
-using Microsoft.Data.SqlClient;
-#else
-using System.Data.SqlClient;
-#endif
 using System;
 using System.Data.Common;
 using System.Text;
@@ -64,21 +59,18 @@ namespace HS.Utils
         {
             StringBuilder sb = new StringBuilder("{\"result\":\"fail\",\"message\":\"");
             sb.Append(JSONUtils.EncodeJSON(Message)).Append("\",");
-            sb.Append("\"exception\": {\"code\":").Append(ex.ErrorCode).Append("\"message\": \"").Append(ex.Message.EncodeJSON());
+            sb.Append("\"exception\": {\"code\":").Append(ex.ErrorCode).Append(",\"message\": \"").Append(ex.Message.EncodeJSON());
             sb.Append("\"}}");
             return sb.ToString();
         }
-        public static string JSONException(this SqlException ex) { return JSONException(ex, "데이터베이스 문제로 명령이 실패하였습니다."); }
-        public static string JSONException(this SqlException ex, string Message)
+        /// <summary>오류 번호를 따로 주는 드라이버용 (MSSQL 의 SqlException.Number 등).</summary>
+        public static string JSONException(this DbException ex, string Message, int Code)
         {
             StringBuilder sb = new StringBuilder("{\"result\":\"fail\",\"message\":\"");
             sb.Append(JSONUtils.EncodeJSON(Message)).Append("\",");
-            sb.Append("\"exception\": {\"code\":").Append(ex.Number).Append("\"message\": \"").Append(ex.Message.EncodeJSON());
+            sb.Append("\"exception\": {\"code\":").Append(Code).Append(",\"message\": \"").Append(ex.Message.EncodeJSON());
             sb.Append("\"}}");
             return sb.ToString();
-            //string JSONmsg = "{\"status\":\"fail\",\"message\":\"" + HttpUtility.JavaScriptStringEncode(Message) + "\",\"exception\":\"" +
-            //HttpUtility.JavaScriptStringEncode(ex.Message) + "\",\"code_sql\":" + ex.ErrorCode + "}";
-            //return JSONmsg;
         }
         #endregion
 
@@ -248,6 +240,26 @@ namespace HS.Utils
         /// </summary>
         /// <param name="value"></param>
         /// <returns></returns>
+#if NET20
+        // .NET Framework 2.0 에는 dynamic 이 없다
+        public static string GetDBString(object value)
+        {
+            if (value == null) return "null";
+            var type = value.GetType();
+            if (IsTypeInteger(type) || IsTypeNumeric(type)) return System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
+            if (type == TYPE_ARRAY_BYTE || type == TYPE_LIST_BYTE)
+            {
+                StringBuilder sb = new StringBuilder("0x");
+                foreach (byte b in (IEnumerable<byte>)value) sb.AppendFormat("{0:X2}", b);
+                return sb.ToString();
+            }
+            string _value;
+            if (value is DateTime) _value = ((DateTime)value).ToString("yyyy-MM-dd hh:mm:ss.fff");
+            else if (value is DateTimeOffset) _value = ((DateTimeOffset)value).ToString("yyyy-MM-dd hh:mm:ss.fff");
+            else _value = value.ToString();
+            return $"'{_value}'";
+        }
+#else
         public static string GetDBString(dynamic value)
         {
             if (value == null) return "null";
@@ -271,5 +283,6 @@ namespace HS.Utils
                 return $"'{_value}'";
             }
         }
+#endif
     }
 }

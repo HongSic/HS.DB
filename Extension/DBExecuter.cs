@@ -2,13 +2,16 @@ using HS.DB.Command;
 using HS.DB.Manager;
 using System.Collections.Generic;
 using System.Text;
+#if !NET20
 using System.Threading.Tasks;
+#endif
 
 namespace HS.DB.Extension
 {
     public class DBExecuter
     {
         /*
+#if !NET20
         public delegate Task ListCallback(DBManager Conn, List<KeyObjectMemory> List);
         public static async Task<APIData> List(RouterData Router, APIModuleData Data, string Table, List<ColumnData> Columns, List<WhereCondition> Where, ListCallback Callback)
         {
@@ -22,6 +25,7 @@ namespace HS.DB.Extension
             int Count = int.Parse(Request.GetParam("count", "15"));
             int Offset = Math.Max(Page - 1, 0) * Count;
         }
+#endif
         */
 
         #region List
@@ -35,7 +39,9 @@ namespace HS.DB.Extension
         /// <param name="Data">목록 데이터</param>
         /// <param name="Close">커넥션 닫기 여부</param>
         /// <returns></returns>
+#if !NET20
         public static async Task<List<Dictionary<string, object>>> ListAsync(DBManager Conn, string Table, int Offset, int Count, ListData Data, bool Close = false) => await ListAsync(Conn, Table, Offset, Count, Data?.Columns, Data?.Where, Data?.Sort, Close);
+#endif
         /// <summary>
         /// 목록 불러오기 (컬럼 직접 지정)
         /// </summary>
@@ -48,6 +54,7 @@ namespace HS.DB.Extension
         /// <param name="Sort">정렬</param>
         /// <param name="Close">커넥션 닫기 여부</param>
         /// <returns></returns>
+#if !NET20
         public static async Task<List<Dictionary<string, object>>> ListAsync(DBManager Conn, string Table, int Offset, int Count, IEnumerable<ColumnData> Columns = null, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, bool Close = false)
         {
             try
@@ -84,6 +91,7 @@ namespace HS.DB.Extension
             }
             finally { if (Close) Conn.Dispose(); }
         }
+#endif
 
         /// <summary>
         /// 

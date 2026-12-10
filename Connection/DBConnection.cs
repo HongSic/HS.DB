@@ -1,12 +1,19 @@
 using System.Collections.Generic;
+#if !NET20
 using System.Threading.Tasks;
+#endif
+#if NET20
+using DBParamMap = System.Collections.Generic.IDictionary<string, string>;
+#else
+using DBParamMap = System.Collections.Generic.IReadOnlyDictionary<string, string>;
+#endif
 
 namespace HS.DB
 {
     public delegate void DBStatusChangedEventHandler(object sender, DBStatus Status);
     public abstract class DBConnection
     {
-        public DBConnection(string Server, string ID, string PW, string DB, int Timeout, IReadOnlyDictionary<string, string> Param = null)
+        public DBConnection(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null)
         {
             this.Timeout = Timeout;
             this.Server = Server;
@@ -32,17 +39,21 @@ namespace HS.DB
         
         public virtual int Timeout { get; private set; }
 
-        public virtual IReadOnlyDictionary<string, string> Param { get; protected set; }
+        public virtual DBParamMap Param { get; protected set; }
 
         public virtual event DBStatusChangedEventHandler StatusChanged;
 
         public abstract DBManager Open();
+#if !NET20
         public abstract Task<DBManager> OpenAsync();
+#endif
 
 
         /*
         public abstract DBManager Open();
+#if !NET20
         public abstract Task<DBManager> OpenAsync();
+#endif
         public abstract void Close();
 
         public void Reconnect()
@@ -50,11 +61,13 @@ namespace HS.DB
             Close();
             Open();
         }
+#if !NET20
         public async Task ReconnectAsync()
         {
             Close();
             await OpenAsync();
         }
+#endif
         */
 
         protected virtual void OnDBStatusChanged(object sender, DBStatus Status)

@@ -1,7 +1,9 @@
 using HS.DB.Command;
 using HS.DB.Result;
 using System;
+#if !NET20
 using System.Threading.Tasks;
+#endif
 using HS.DB.Manager;
 using System.Data.Common;
 using System.Data;
@@ -48,8 +50,10 @@ namespace HS.DB
         #endregion
 
         #region ExcuteAsync
+#if !NET20
         public virtual async Task<DBResult> ExcuteAsync(string command) { return await ExcuteAsync(command, null); }
         public abstract Task<DBResult> ExcuteAsync(string SQLQuery, params DBParam[] param);
+#endif
         #endregion
 
         #region ExcuteNonQuery
@@ -58,8 +62,10 @@ namespace HS.DB
         #endregion
 
         #region ExcuteNonQueryAsync
+#if !NET20
         public virtual async Task<int> ExcuteNonQueryAsync(string command) { return await ExcuteNonQueryAsync(command, null); }
         public abstract Task<int> ExcuteNonQueryAsync(string SQLQuery, params DBParam[] param);
+#endif
         #endregion
 
         #region ExcuteOnce
@@ -68,8 +74,10 @@ namespace HS.DB
         #endregion
 
         #region ExcuteOnceAsync
+#if !NET20
         public virtual async Task<object> ExcuteOnceAsync(string command) { return await ExcuteOnceAsync(command, null); }
         public abstract Task<object> ExcuteOnceAsync(string SQLQuery, params DBParam[] param);
+#endif
         #endregion
         #endregion
 
@@ -85,11 +93,11 @@ namespace HS.DB
         /// <returns></returns>
         public abstract string GetLastInsert(string Table);
 
-        public static string GetResetAutoIncrease(DBManager Manager, string Table)
-        {
-            if (Manager.GetType().Equals(typeof(DBManagerMySQL))) return $"ALTER TABLE {Table} AUTO_INCREMENT=1";
-            else return null;
-        }
+        /// <summary>
+        /// 자동 증가 값을 처음으로 되돌리는 SQL (지원하지 않는 DBMS 는 null)
+        /// </summary>
+        public virtual string GetResetAutoIncrease(string Table) => null;
+        public static string GetResetAutoIncrease(DBManager Manager, string Table) => Manager.GetResetAutoIncrease(Table);
 
         public abstract void Dispose();
     }

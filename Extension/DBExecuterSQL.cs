@@ -8,7 +8,9 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
+#if !NET20
 using System.Threading.Tasks;
+#endif
 
 namespace HS.DB.Extension
 {
@@ -170,6 +172,7 @@ namespace HS.DB.Extension
             var query = SQLInsertBuild(Manager, Instance, Where, false, out var _, out var _, out var _);
             return Manager.ExcuteNonQuery(query);
         }
+#if !NET20
         public static async Task<int> SQLInsertAsync<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             using (var prepare = SQLInsertPrepare(Manager, Instance, Where))
@@ -180,6 +183,7 @@ namespace HS.DB.Extension
             var query = SQLInsertBuild(Manager, Instance, Where, false, out var _, out var _, out var _);
             return Manager.ExcuteNonQueryAsync(query);
         }
+#endif
         #endregion
 
         #region SQL Update
@@ -266,6 +270,7 @@ namespace HS.DB.Extension
             var query = SQLUpdateBuild(Manager, Instance, Where, false, out var _, out var _, out var _);
             return Manager.ExcuteNonQuery(query);
         }
+#if !NET20
         public static async Task<int> SQLUpdateAsync<T>(this DBManager Manager, T Instance, IEnumerable<ColumnWhere> Where = null) where T : class
         {
             using (var cmd = SQLUpdatePrepare<T>(Manager, Instance, Where))
@@ -276,6 +281,7 @@ namespace HS.DB.Extension
             var query = SQLUpdateBuild(Manager, Instance, Where, false, out var _, out var _, out var _);
             return Manager.ExcuteNonQueryAsync(query);
         }
+#endif
         #endregion
 
         #region SQL Delete
@@ -335,6 +341,7 @@ namespace HS.DB.Extension
         #endregion
 
         #region Async
+#if !NET20
         public static async Task<int> SQLDeleteAsync(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = SQLDeletePrepare(Manager, Table, Where))
@@ -347,7 +354,9 @@ namespace HS.DB.Extension
             using (var cmd = SQLRawCommandPrepare(Manager, Instance, "DELETE FROM ", GetTable(Manager, typeof(T))))
                 return GetExcuteNonQuery(Manager, await cmd.ExcuteNonQueryAsync(), Close);
         }
+#endif
 
+#if !NET20
         public static async Task<int> SQLDeleteUnsafeAsync(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SQLDeleteBuild(Manager, Table, Where, false, out var _);
@@ -360,6 +369,7 @@ namespace HS.DB.Extension
             var query = SQLRawCommandBuild(Manager, Instance, "DELETE FROM ", GetTable(Manager, typeof(T)), false, out var _, out var _);
             return GetExcuteNonQuery(Manager, await Manager.ExcuteNonQueryAsync(query), Close);
         }
+#endif
         #endregion
         #endregion
 
@@ -480,11 +490,13 @@ namespace HS.DB.Extension
         /// <param name="Instance"></param>
         /// <returns></returns>
         /// <exception cref="NullReferenceException">When Class has no table</exception>
+#if !NET20
         public static async Task<bool> SQLQueryInstanceAsync<T>(this DBManager Manager, T Instance) where T : class
         {
             using (var cmd = SQLQueryInstancePrepare(Manager, Instance, out var columns))
                 return SQLQueryInstanceApply(await cmd.ExcuteAsync(), columns, Instance);
         }
+#endif
         /// <summary>
         /// 
         /// </summary>
@@ -493,11 +505,13 @@ namespace HS.DB.Extension
         /// <param name="Instance"></param>
         /// <returns></returns>
         /// <exception cref="NullReferenceException">When Class has no table</exception>
+#if !NET20
         public static async Task<bool> SQLQueryInstanceUnsafeAsync<T>(this DBManager Manager, T Instance) where T : class
         {
             var query = SQLQueryInstanceBuild(Manager, Instance, false, out var columns, out var _);
             return SQLQueryInstanceApply(await Manager.ExcuteAsync(query), columns, Instance);
         }
+#endif
         #endregion
         #endregion
 
@@ -531,6 +545,7 @@ namespace HS.DB.Extension
         #endregion
 
         #region Async
+#if !NET20
         public static Task<T> SQLQueryOnceAsync<T>(this DBManager Manager, params ColumnWhere[] Where) where T : class => SQLQueryOnceAsync<T>(Manager, null, Where);
         public static async Task<T> SQLQueryOnceAsync<T>(this DBManager Manager, string Table, params ColumnWhere[] Where) where T : class
         {
@@ -543,7 +558,9 @@ namespace HS.DB.Extension
             List<T> list = await SQLQueryAsync<T>(Manager, Table, Where, null, 0, -1);
             return list.Count == 0 ? null : list[0];
         }
+#endif
 
+#if !NET20
         public static Task<T> SQLQueryOnceUnsafeAsync<T>(this DBManager Manager, params ColumnWhere[] Where) where T : class => SQLQueryOnceUnsafeAsync<T>(Manager, null, Where);
         public static async Task<T> SQLQueryOnceUnsafeAsync<T>(this DBManager Manager, string Table, params ColumnWhere[] Where) where T : class
         {
@@ -556,6 +573,7 @@ namespace HS.DB.Extension
             List<T> list = await SQLQueryUnsafeAsync<T>(Manager, Table, Where, null, 0, -1);
             return list.Count == 0 ? null : list[0];
         }
+#endif
         #endregion
         #endregion
 
@@ -588,6 +606,7 @@ namespace HS.DB.Extension
         #endregion
 
         #region Async
+#if !NET20
         public static Task<T> SQLQueryOnceGroupAsync<T>(this DBManager Manager, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null) where T : class => SQLQueryOnceGroupAsync<T>(Manager, null, GroupBy, Where);
         public static async Task<T> SQLQueryOnceGroupAsync<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null) where T : class
         {
@@ -600,7 +619,9 @@ namespace HS.DB.Extension
             List<T> list = await SQLQueryGroupAsync<T>(Manager, Table, GroupBy, Where, null, Offset, 1);
             return list.Count == 0 ? null : list[0];
         }
+#endif
 
+#if !NET20
         public static Task<T> SQLQueryOnceGroupUnsafeAsync<T>(this DBManager Manager, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null) where T : class => SQLQueryOnceGroupUnsafeAsync<T>(Manager, null, GroupBy, Where);
         public static async Task<T> SQLQueryOnceGroupUnsafeAsync<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null) where T : class
         {
@@ -613,6 +634,7 @@ namespace HS.DB.Extension
             List<T> list = await SQLQueryGroupUnsafeAsync<T>(Manager, Table, GroupBy, Where, null, Offset, 1);
             return list.Count == 0 ? null : list[0];
         }
+#endif
         #endregion
         #endregion
 
@@ -644,12 +666,12 @@ namespace HS.DB.Extension
         public static List<T> SQLQuery<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroup<T>(Manager, null, null, Where, Sort, Offset, Count);
         public static List<T> SQLQuery<T>(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroup<T>(Manager, Table, null, Where, Sort, Offset, Count);
         public static List<T> SQLQueryGroup<T>(this DBManager Manager, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroup<T>(Manager, null, GroupBy, Where, Sort, Offset, Count);
-        public static List<T> SQLQueryGroup<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => _SQLQueryGroup<T>(Manager, null, GroupBy, Where, Sort, Offset, Count, true);
+        public static List<T> SQLQueryGroup<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => _SQLQueryGroup<T>(Manager, Table, GroupBy, Where, Sort, Offset, Count, true);
 
         public static List<T> SQLQueryUnsafe<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupUnsafe<T>(Manager, null, null, Where, Sort, Offset, Count);
         public static List<T> SQLQueryUnsafe<T>(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupUnsafe<T>(Manager, Table, null, Where, Sort, Offset, Count);
         public static List<T> SQLQueryGroupUnsafe<T>(this DBManager Manager, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupUnsafe<T>(Manager, null, GroupBy, Where, Sort, Offset, Count);
-        public static List<T> SQLQueryGroupUnsafe<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => _SQLQueryGroup<T>(Manager, null, GroupBy, Where, Sort, Offset, Count, false);
+        public static List<T> SQLQueryGroupUnsafe<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => _SQLQueryGroup<T>(Manager, Table, GroupBy, Where, Sort, Offset, Count, false);
         private static List<T> _SQLQueryGroup<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where, IEnumerable<ColumnOrderBy> Sort, int Offset, int Count, bool UseStatement) where T : class
         {
             Type type = typeof(T);
@@ -682,14 +704,15 @@ namespace HS.DB.Extension
         /// <param name="Offset"></param>
         /// <returns></returns>
         /// <exception cref="NullReferenceException">When Class has no table</exception>
+#if !NET20
         public static Task<List<T>> SQLQueryAsync<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupAsync<T>(Manager, null, null, Where, Sort, Offset, Count);
         public static Task<List<T>> SQLQueryAsync<T>(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupAsync<T>(Manager, Table, null, Where, Sort, Offset, Count);
         public static Task<List<T>> SQLQueryUnsafeAsync<T>(this DBManager Manager, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupUnsafeAsync<T>(Manager, null, null, Where, Sort, Offset, Count);
         public static Task<List<T>> SQLQueryUnsafeAsync<T>(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupUnsafeAsync<T>(Manager, Table, null, Where, Sort, Offset, Count);
         public static Task<List<T>> SQLQueryGroupAsync<T>(this DBManager Manager, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupAsync<T>(Manager, null, GroupBy, Where, Sort, Offset, Count);
-        public static Task<List<T>> SQLQueryGroupAsync<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => _SQLQueryGroupAsync<T>(Manager, null, GroupBy, Where, Sort, Offset, Count, true);
+        public static Task<List<T>> SQLQueryGroupAsync<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => _SQLQueryGroupAsync<T>(Manager, Table, GroupBy, Where, Sort, Offset, Count, true);
         public static Task<List<T>> SQLQueryGroupUnsafeAsync<T>(this DBManager Manager, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => SQLQueryGroupUnsafeAsync<T>(Manager, null, GroupBy, Where, Sort, Offset, Count);
-        public static Task<List<T>> SQLQueryGroupUnsafeAsync<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => _SQLQueryGroupAsync<T>(Manager, null, GroupBy, Where, Sort, Offset, Count, false);
+        public static Task<List<T>> SQLQueryGroupUnsafeAsync<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where = null, IEnumerable<ColumnOrderBy> Sort = null, int Offset = 0, int Count = -1) where T : class => _SQLQueryGroupAsync<T>(Manager, Table, GroupBy, Where, Sort, Offset, Count, false);
         private static async Task<List<T>> _SQLQueryGroupAsync<T>(this DBManager Manager, string Table, IEnumerable<string> GroupBy, IEnumerable<ColumnWhere> Where, IEnumerable<ColumnOrderBy> Sort, int Offset, int Count, bool UseStatement) where T : class
         {
             Type type = typeof(T);
@@ -763,6 +786,7 @@ namespace HS.DB.Extension
 
             return SQLQueryGroupApply<T>(result, type, data);
         }
+#endif
         #endregion
         #endregion
 
@@ -830,12 +854,14 @@ namespace HS.DB.Extension
         /// <param name="Where"></param>
         /// <param name="Close"></param>
         /// <returns></returns>
+#if !NET20
         public static async Task<object> SQLGetValueOnceAsync(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = GetValueOncePrepare(Manager, Table, Column, Where))
                 return GetValue(Manager, await cmd.ExcuteOnceAsync(), Close);
         }
         public static Task<object> SQLGetValueOnceAsync<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class => SQLGetValueOnceAsync(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
+#endif
         /// <summary>
         /// 
         /// </summary>
@@ -845,12 +871,14 @@ namespace HS.DB.Extension
         /// <param name="Where"></param>
         /// <param name="Close"></param>
         /// <returns></returns>
+#if !NET20
         public static async Task<object> SQLGetValueOnceUnsafeAsync(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = GetValueOnceBuild(Manager, Table, Column, Where, false, out var _);
             return GetValue(Manager, await Manager.ExcuteOnceAsync(query), Close);
         }
         public static Task<object> SQLGetValueOnceUnsafeAsync<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class => SQLGetValueOnceUnsafeAsync(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
+#endif
         #endregion
         #endregion
 
@@ -906,12 +934,14 @@ namespace HS.DB.Extension
         /// <param name="Where"></param>
         /// <param name="Close"></param>
         /// <returns></returns>
+#if !NET20
         public static async Task<int> SQLSetValueOnceAsync(this DBManager Manager, string Table, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var cmd = SetValueOncePrepare(Manager, Table, Column, Value, Where))
                 return GetExcuteNonQuery(Manager, await cmd.ExcuteNonQueryAsync(), Close);
         }
         public static Task<int> SQLSetValueOnceAsync<T>(this DBManager Manager, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class =>  SQLSetValueOnceAsync(Manager, GetTable(Manager, typeof(T)), Column, Value, Where, Close);
+#endif
         /// <summary>
         /// 
         /// </summary>
@@ -922,12 +952,14 @@ namespace HS.DB.Extension
         /// <param name="Where"></param>
         /// <param name="Close"></param>
         /// <returns></returns>
+#if !NET20
         public static async Task<int> SQLSetValueOnceUnsafeAsync(this DBManager Manager, string Table, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SetValueOnceBuild(Manager, null, Table, Column, Value, Where, false, out var _);
             return GetExcuteNonQuery(Manager, await Manager.ExcuteNonQueryAsync(query), Close);
         }
         public static Task<int> SQLSetValueOnceUnsafeAsync<T>(this DBManager Manager, string Column, object Value, IEnumerable<ColumnWhere> Where = null, bool Close = false) where T : class => SQLSetValueOnceUnsafeAsync(Manager, GetTable(Manager, typeof(T)), Column, Value, Where, Close);
+#endif
         #endregion
         #endregion
         #endregion
@@ -1011,6 +1043,7 @@ namespace HS.DB.Extension
         /// <param name="Where">조건</param>
         /// <param name="Close">커넥션 닫기 여부</param>
         /// <returns></returns>
+#if !NET20
         public static async Task<long> SQLCountAsync(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             using (var Stmt = SQLCountPrepare(Manager, Table, Where))
@@ -1023,6 +1056,7 @@ namespace HS.DB.Extension
             using (var Stmt = SQLRawCommandPrepare(Manager, Instance, "SELECT COUNT(*) FROM", GetTable(Manager, typeof(T))))
                 return SQLCountApply(Manager, await Stmt.ExcuteOnceAsync(), Close);
         }
+#endif
 
         /// <summary>
         /// 갯수 구하기
@@ -1032,6 +1066,7 @@ namespace HS.DB.Extension
         /// <param name="Where">조건</param>
         /// <param name="Close">커넥션 닫기 여부</param>
         /// <returns></returns>
+#if !NET20
         public static async Task<long> SQLCountUnsafeAsync(this DBManager Manager, string Table, IEnumerable<ColumnWhere> Where = null, bool Close = false)
         {
             var query = SQLCountBuild(Manager, Table, Where, false, out var _);
@@ -1044,6 +1079,7 @@ namespace HS.DB.Extension
             var query = SQLRawCommandBuild(Manager, Instance, "SELECT COUNT(*) FROM", GetTable(Manager, typeof(T)), false, out var _, out var _);
             return SQLCountApply(Manager, await Manager.ExcuteOnceAsync(query), Close);
         }
+#endif
         #endregion
         #endregion
 
@@ -1128,12 +1164,14 @@ namespace HS.DB.Extension
         /// <param name="Column"></param>
         /// <param name="Close"></param>
         /// <returns></returns>
+#if !NET20
         public static async Task<object> SQLMaxAsync(this DBManager Manager, string Table, string Column, bool Close = false)
         {
             var query = SQLMaxPrefix(Table, Column);
             return GetValue(Manager, await Manager.ExcuteOnceAsync(query), Close);
         }
         public static Task<object> SQLMaxAsync<T>(this DBManager Manager, string Column, bool Close = false) => SQLMaxAsync(Manager, GetTable(Manager, typeof(T)), Column, Close);
+#endif
 
         /// <summary>
         /// 최대값 구하기 (조건절 포함)
@@ -1143,13 +1181,17 @@ namespace HS.DB.Extension
         /// <param name="Where">조건</param>
         /// <param name="Close">커넥션 닫기 여부</param>
         /// <returns></returns>
+#if !NET20
         public static async Task<object> SQLMaxAsync(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where, bool Close = false)
         {
             using (var Stmt = SQLMaxPrepare(Manager, Table, Column, Where))
                 return GetValue(Manager, await Stmt.ExcuteOnceAsync(), Close);
         }
+#endif
         public static object SQLMaxAsync(this DBManager Manager, string Table, string Column, params ColumnWhere[] Where) => SQLMaxAsync(Manager, Table, Column, Where, false);
+#if !NET20
         public static Task<object> SQLMaxAsync<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where, bool Close = false) => SQLMaxAsync(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
+#endif
 
         /// <summary>
         /// 최대값 구하기 (조건절 포함, Statement 미사용)
@@ -1159,6 +1201,7 @@ namespace HS.DB.Extension
         /// <param name="Where">조건</param>
         /// <param name="Close">커넥션 닫기 여부</param>
         /// <returns></returns>
+#if !NET20
         public static async Task<object> SQLMaxUnsafeAsync(this DBManager Manager, string Table, string Column, IEnumerable<ColumnWhere> Where, bool Close = false)
         {
             var query = SQLMaxBuild(Manager, Table, Column, Where, false, out var _);
@@ -1166,6 +1209,7 @@ namespace HS.DB.Extension
         }
         public static Task<object> SQLMaxUnsafeAsync(this DBManager Manager, string Table, string Column, params ColumnWhere[] Where) => SQLMaxUnsafeAsync(Manager, Table, Column, Where, false);
         public static Task<object> SQLMaxUnsafeAsync<T>(this DBManager Manager, string Column, IEnumerable<ColumnWhere> Where, bool Close = false) => SQLMaxUnsafeAsync(Manager, GetTable(Manager, typeof(T)), Column, Where, Close);
+#endif
         #endregion
         #endregion
 

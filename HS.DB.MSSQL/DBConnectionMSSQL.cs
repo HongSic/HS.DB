@@ -5,29 +5,35 @@ using System.Data.SqlClient;
 #endif
 using HS.DB.Manager;
 using System.Data;
+#if !NET20
 using System.Threading.Tasks;
+#endif
 using System.Collections.Generic;
 using System;
 using HS.Utils.Text;
+#if NET20
+using DBParamMap = System.Collections.Generic.IDictionary<string, string>;
+#else
+using DBParamMap = System.Collections.Generic.IReadOnlyDictionary<string, string>;
+#endif
 
 namespace HS.DB.Connection
 {
     //접속 이슈 해결!!
     //https://github.com/dotnet/runtime/issues/17719
     //서버에 SQL Server 2008 SP3 로 업그레이드하면서 작동함
-    public class DBConnectionMSSQL : DBConnection
+    public class DBConnectionMSSQL : DBConnectionSQL
     {
         public const int PORT = 1433;
         public const string KIND = "MSSQL";
 
         DBManagerMSSQL manager;
-        private DBConnectionMSSQL(string Server, string ID, string PW, string DB, int Timeout, IReadOnlyDictionary<string, string> Param) : base(Server, ID, PW, DB, Timeout, Param)
+        private DBConnectionMSSQL(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param) : base(Server, ID, PW, DB, Timeout, Param)
         {
             this.Param = Param;
             manager = new DBManagerMSSQL(this);
             Connector = new SqlConnection(ConnectionString);
-            //System.Console.WriteLine(ConnectionString);
-            Connector.StateChange += (object sender, StateChangeEventArgs e) => OnDBStatusChanged(this, Status);
+            Attach(Connector, manager);
         }
 
 
@@ -58,32 +64,6 @@ namespace HS.DB.Connection
         public SqlConnection Connector { get; private set; }
 
         public override string Kind { get { return KIND; } }
-        public override DBStatus Status
-        {
-            get
-            {
-                switch (Connector.State)
-                {
-                    case ConnectionState.Broken: return DBStatus.Fail;
-                    case ConnectionState.Closed: return DBStatus.Closed;
-                    case ConnectionState.Connecting: return DBStatus.Opening;
-                    default: return DBStatus.Opened;
-                }
-            }
-        }
-        public override string ServerVersion => Connector.ServerVersion;
-
-        public override DBManager Open()
-        {
-            Connector.Open();
-            return manager;
-        }
-        public override async Task<DBManager> OpenAsync()
-        {
-            await Connector.OpenAsync();
-            return manager;
-        }
-        internal void Close() { try { Connector?.Close(); } catch { } }
 
         public static implicit operator SqlConnection(DBConnectionMSSQL connection) { return connection.Connector; }
         public static implicit operator DBConnectionMSSQL(SqlConnection connector) { return FromConnector(connector); }
@@ -99,7 +79,7 @@ namespace HS.DB.Connection
             foreach (var key in builder.Keys)
             {
                 var name = key == null ? null : key.ToString();
-                if (string.IsNullOrWhiteSpace(name)) continue;
+                if (StringUtils.IsNullOrWhiteSpace(name)) continue;
                 if (DBConnectionUtils.IsKey(name, "Data Source", "Server", "User ID", "UserID", "Password", "Initial Catalog", "Database", "Connect Timeout")) continue;
                 DBConnectionUtils.AddParam(param, name, builder[name]?.ToString());
             }
@@ -116,13 +96,16 @@ namespace HS.DB.Connection
                 { "Port", Port.ToString() }
             });
         }
-        public static DBManagerMSSQL Connect(string Server, string ID, string PW, string DB, int Timeout, IReadOnlyDictionary<string, string> Param)
+        /// <summary>연결을 만들기만 한다 (열지 않음).</summary>
+        public static DBConnectionMSSQL Create(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param = null) => new DBConnectionMSSQL(Server, ID, PW, DB, Timeout, Param);
+        public static DBManagerMSSQL Connect(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param)
         {
             DBConnectionMSSQL conn = new DBConnectionMSSQL(Server, ID, PW, DB, Timeout, Param);
             return (DBManagerMSSQL)conn.Open();
         }
 
-        public static async Task<DBManagerMSSQL> ConnectAsync(string Server, string ID, string PW, string DB, int Timeout) { return await ConnectAsync(Server, ID, PW, DB, Timeout, null); }
+#if !NET20
+        public static async Task<DBManagerMSSQL> ConnectAsync(string Server, string ID, string PW, string DB, int Timeout) { return await ConnectAsync(Server, PORT, ID, PW, DB, Timeout); }
         public static async Task<DBManagerMSSQL> ConnectAsync(string Server, int Port, string ID, string PW, string DB, int Timeout)
         {
             return await ConnectAsync(Server, ID, PW, DB, Timeout, new Dictionary<string, string>()
@@ -130,11 +113,12 @@ namespace HS.DB.Connection
                 { "Port", Port.ToString() },
             });
         }
-        public static async Task<DBManagerMSSQL> ConnectAsync(string Server, string ID, string PW, string DB, int Timeout, IReadOnlyDictionary<string, string> Param)
+        public static async Task<DBManagerMSSQL> ConnectAsync(string Server, string ID, string PW, string DB, int Timeout, DBParamMap Param)
         {
             DBConnectionMSSQL conn = new DBConnectionMSSQL(Server, ID, PW, DB, Timeout, Param);
             return (DBManagerMSSQL)await conn.OpenAsync();
         }
+#endif
         #endregion
     }
 }

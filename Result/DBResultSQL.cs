@@ -7,6 +7,8 @@ namespace HS.DB.Result
     {
         protected DBResultSQL() { }
         public DBResultSQL(DbCommand Command) : this(Command.ExecuteReader()) { this.Command = Command; }
+        /// <summary>읽개와 그 명령 (결과를 닫을 때 명령도 닫는다).</summary>
+        public DBResultSQL(DbDataReader Reader, DbCommand Command) : this(Reader) { this.Command = Command; }
         public DBResultSQL(DbDataReader Reader)
         {
             this.Reader = Reader;

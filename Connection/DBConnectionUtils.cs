@@ -12,7 +12,7 @@ namespace HS.DB.Connection
 
         public static void AddParam(Dictionary<string, string> param, string key, object value)
         {
-            if (param == null || string.IsNullOrWhiteSpace(key)) return;
+            if (param == null || HS.Utils.Text.StringUtils.IsNullOrWhiteSpace(key)) return;
             var text = Convert.ToString(value);
             if (text == null) return;
             param[key] = text;
@@ -25,7 +25,7 @@ namespace HS.DB.Connection
 
         public static bool IsKey(string key, params string[] keys)
         {
-            if (string.IsNullOrWhiteSpace(key) || keys == null) return false;
+            if (HS.Utils.Text.StringUtils.IsNullOrWhiteSpace(key) || keys == null) return false;
             for (int i = 0; i < keys.Length; i++)
             {
                 if (string.Equals(key, keys[i], StringComparison.InvariantCultureIgnoreCase)) return true;
@@ -35,14 +35,14 @@ namespace HS.DB.Connection
 
         public static string ExtractHost(string dataSource)
         {
-            if (string.IsNullOrWhiteSpace(dataSource)) return dataSource;
+            if (HS.Utils.Text.StringUtils.IsNullOrWhiteSpace(dataSource)) return dataSource;
             var parts = dataSource.Split(',');
             return parts.Length > 0 ? parts[0] : dataSource;
         }
 
         public static int ExtractPort(string dataSource, int defaultPort)
         {
-            if (string.IsNullOrWhiteSpace(dataSource)) return defaultPort;
+            if (HS.Utils.Text.StringUtils.IsNullOrWhiteSpace(dataSource)) return defaultPort;
             var parts = dataSource.Split(',');
             if (parts.Length < 2) return defaultPort;
             return int.TryParse(parts[1], out var port) && port > 0 ? port : defaultPort;
@@ -54,7 +54,7 @@ namespace HS.DB.Connection
             port = defaultPort;
             serviceName = string.Empty;
 
-            if (string.IsNullOrWhiteSpace(dataSource)) return;
+            if (HS.Utils.Text.StringUtils.IsNullOrWhiteSpace(dataSource)) return;
             if (dataSource.TrimStart().StartsWith("(")) return;
 
             var parts = dataSource.Split('/');
