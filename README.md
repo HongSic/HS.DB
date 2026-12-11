@@ -46,4 +46,9 @@ using (DBTransaction tx = db.BeginTransaction()) // Commit 없이 닫히면 되�
 
 드라이버 (Oracle.ManagedDataAccess.Core 23) 의 공식 지원은 19c 부터입니다. 23ai 와 10g XE (10.2.0.1) 에서 시험했습니다.
 
-**10g 에서 안 되는 것**: BLOB / CLOB 열을 SELECT 로 읽으면 드라이버가 `TTC Error` 를 냅니다 (드라이버 2.19 / 3.21 / 23 모두, 유니켐의 10.2.0.3 / 10.2.0.5 에서도 같음). 넣기는 됩니다. 읽을 때는 `DBMS_LOB.SUBSTR(열, 2000, 위치)` 로 나눠 읽거나 PL/SQL 출력 매개변수 (`BEGIN SELECT 열 INTO :o FROM … ; END;`) 로 받습니다. 그 밖의 것 (글자 / 수 / 날짜 열, 매개변수, 트랜잭션, `RETURNING INTO`, 쪽 나누기, Extension) 은 10g 에서 됩니다.
+**10g 의 LOB**: 10g 에서는 드라이버가 BLOB / CLOB 열이 든 줄을 읽지 못합니다 (`TTC Error` — 드라이버 2.19 / 3.21 / 23 모두). 그래서 서버가 10g 이하이면 `DBManagerOracle` 이 저절로 우회합니다.
+- 읽기: `Execute` / `ExecuteOnce` / `Query` / `GetJSON` (비동기 포함) 의 SELECT 에 LOB 열이 있으면 `DBMS_LOB.SUBSTR` 조각 질의로 바꿔 실행하고 다시 묶습니다. 값과 순서는 그대로입니다. `LobWorkaround` 로 켜고 끌 수 있습니다 (기본 null = 10g 이하에서만).
+- 쓰기: 4000 바이트를 넘는 글자 매개변수는 CLOB 으로 보냅니다 (그냥 보내면 서버가 ORA-00600).
+- 제한: 질의를 실행하기 전에 열 정보를 한 번 더 묻고, 큰 LOB 은 조각 수만큼 줄이 늘어 느립니다. 열 이름이 겹치는 질의와 `FOR UPDATE` 는 안 됩니다. CLOB 안의 보충 문자 (이모지 등) 가 1000 글자 경계에 걸치면 `NotSupportedException` 이 납니다. `CreateCommand` 로 직접 만든 명령에는 적용되지 않습니다.
+
+그 밖의 것 (글자 / 수 / 날짜 열, 매개변수, 트랜잭션, `RETURNING INTO`, 쪽 나누기, Extension) 은 10g 에서 그대로 됩니다.
