@@ -22,9 +22,18 @@ namespace HS.Database.Tests
         [Fact]
         public void 넣고_읽고_고치고_지우기()
         {
-            using (var m = DBConnectionSQLite.Connect(":memory:"))
+            using (var m = DBConnectionSQLite.Connect(":memory:")) Run(m, "CREATE TABLE ext_item (code TEXT PRIMARY KEY, name TEXT, qty INTEGER, at TEXT)");
+        }
+
+        /// <summary>Oracle 에서도 같은 동작 (10g 에서 되는 형식만 쓴 표).</summary>
+        public static void RunOracle(DBManager m) => Run(m, "CREATE TABLE ext_item (code VARCHAR2(20) PRIMARY KEY, name NVARCHAR2(100), qty NUMBER(19), at TIMESTAMP(3))");
+
+        static void Run(DBManager m, string CreateSQL)
+        {
+            try { m.ExecuteNonQuery("DROP TABLE ext_item"); } catch { }
+            m.ExecuteNonQuery(CreateSQL);
+            try
             {
-                m.ExecuteNonQuery("CREATE TABLE ext_item (code TEXT PRIMARY KEY, name TEXT, qty INTEGER, at TEXT)");
                 var when = new DateTime(2026, 3, 4, 15, 6, 7);
 
                 Assert.Equal(1, m.SQLInsert(new ExtItem { Code = "A", Name = "O'Brien", Qty = 3, At = when }));
@@ -44,7 +53,13 @@ namespace HS.Database.Tests
 
                 Assert.Equal(1, m.SQLDelete(b));
                 Assert.Single(m.SQLQuery<ExtItem>());
+
+                // 쪽 나누기 (Oracle 은 ROWNUM 방식)
+                for (int i = 0; i < 5; i++) m.SQLInsert(new ExtItem { Code = "P" + i, Name = "쪽", Qty = i, At = when });
+                var page = m.SQLQuery<ExtItem>(null, new[] { new ColumnOrderBy("code") }, 2, 3);
+                Assert.Equal(new[] { "P1", "P2", "P3" }, page.ConvertAll(x => x.Code));
             }
+            finally { try { m.ExecuteNonQuery("DROP TABLE ext_item"); } catch { } }
         }
     }
 }

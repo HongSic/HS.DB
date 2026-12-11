@@ -137,7 +137,7 @@ namespace HS.Database.Tests
         }
     }
 
-    /// <summary>실제 서버: 환경변수 HSDB_TEST_종류 = "서버;포트;아이디;비밀번호;DB" 가 있을 때만 돈다 (없으면 그냥 지나간다).</summary>
+    /// <summary>실제 서버: 환경변수 HSDB_TEST_종류 = "서버;포트;아이디;비밀번호;DB" (Oracle 은 끝에 ";서비스 이름" 을 더) 가 있을 때만 돈다 (없으면 그냥 지나간다).</summary>
     public class ServerTests
     {
         static async Task Run(string Kind)
@@ -145,7 +145,13 @@ namespace HS.Database.Tests
             string env = Environment.GetEnvironmentVariable("HSDB_TEST_" + Kind.ToUpperInvariant());
             if (string.IsNullOrEmpty(env)) return;
             var s = env.Split(';');
-            using (var m = DBProvider.Get(Kind).Connect(s[0], s[2], s[3], s[4], 10, new Dictionary<string, string> { { "Port", s[1] } })) await DbScenario.Run(m);
+            var param = new Dictionary<string, string> { { "Port", s[1] } };
+            if (s.Length > 5) param["SERVICE_NAME"] = s[5];
+            using (var m = DBProvider.Get(Kind).Connect(s[0], s[2], s[3], s[4], 10, param))
+            {
+                await DbScenario.Run(m);
+                if (Kind == "Oracle") ExtensionTests.RunOracle(m);
+            }
         }
 
         [Fact] public Task MSSQL() => Run("MSSQL");

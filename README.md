@@ -36,4 +36,12 @@ using (DBTransaction tx = db.BeginTransaction()) // Commit 없이 닫히면 되�
 - 특성으로 표 다루기: `HS.Database.Extension` (`[SQLTable]`, `[SQLColumn]`, `db.SQLInsert(obj)`, `db.SQLQuery<T>()`)
 
 ## 시험
-`HS.Database.Tests` — SQLite 로 늘 돌고, 다른 DB 는 환경변수 `HSDB_TEST_MSSQL` / `MYSQL` / `POSTGRESQL` / `ORACLE` = `서버;포트;아이디;비밀번호;DB` 가 있을 때만 돕니다 (표 `hsdb_test` 를 만들고 지움).
+`HS.Database.Tests` — SQLite 로 늘 돌고, 다른 DB 는 환경변수 `HSDB_TEST_MSSQL` / `MYSQL` / `POSTGRESQL` / `ORACLE` = `서버;포트;아이디;비밀번호;DB` 가 있을 때만 돕니다 (표 `hsdb_test` 를 만들고 지움). Oracle 은 끝에 `;서비스 이름` 을 더 씁니다.
+
+## Oracle 판
+`HS.Database.Oracle` 이 만드는 SQL 은 10g 에서 되는 문법만 씁니다.
+- 쪽 나누기: `ROWNUM` (12c 의 `OFFSET … FETCH` 를 쓰지 않음)
+- 새 행 번호: `ExecuteInsertKey` (`INSERT … RETURNING 열 INTO`). 번호는 표 쪽에서 채워야 합니다 — 12c 부터는 IDENTITY 열, 그 전에는 시퀀스 + 트리거
+- 날짜 / 바이너리 값: `TIMESTAMP '…'`, `HEXTORAW('…')`
+
+드라이버 (Oracle.ManagedDataAccess.Core 23) 의 공식 지원은 19c 부터입니다. 시험은 23ai 에서 10g 방식 (시퀀스 + 트리거) 표로 돌렸고, 10g 서버에서 직접 돌린 것은 아닙니다.

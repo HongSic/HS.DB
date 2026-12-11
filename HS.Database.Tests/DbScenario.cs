@@ -25,12 +25,24 @@ namespace HS.Database.Tests
                 case "MSSQL": return "CREATE TABLE " + T + " (id INT IDENTITY(1,1) PRIMARY KEY, name NVARCHAR(100), at DATETIME2(3), data VARBINARY(MAX), num FLOAT)";
                 case "MySQL": return "CREATE TABLE " + T + " (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100), at DATETIME(3), data LONGBLOB, num DOUBLE) CHARACTER SET utf8mb4";
                 case "PostgreSQL": return "CREATE TABLE " + T + " (id SERIAL PRIMARY KEY, name VARCHAR(100), at TIMESTAMP(3), data BYTEA, num DOUBLE PRECISION)";
-                case "Oracle": return "CREATE TABLE " + T + " (id NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name NVARCHAR2(100), at TIMESTAMP(3), data BLOB, num BINARY_DOUBLE)";
+                // IDENTITY 열은 12c 부터라 쓰지 않는다: 10g 에서도 되는 시퀀스 + 트리거 (OracleExtra)
+                case "Oracle": return "CREATE TABLE " + T + " (id NUMBER PRIMARY KEY, name NVARCHAR2(100), at TIMESTAMP(3), data BLOB, num BINARY_DOUBLE)";
                 default: throw new NotSupportedException(Kind);
             }
         }
 
-        static void Drop(DBManager m) { try { m.ExecuteNonQuery("DROP TABLE " + T); } catch { } }
+        /// <summary>Oracle 10g 방식의 자동 번호: 시퀀스와, 넣기 전에 id 를 채우는 트리거.</summary>
+        static readonly string[] OracleExtra =
+        {
+            "CREATE SEQUENCE " + T + "_seq START WITH 1 INCREMENT BY 1 NOCACHE",
+            "CREATE OR REPLACE TRIGGER " + T + "_bi BEFORE INSERT ON " + T + " FOR EACH ROW BEGIN IF :NEW.id IS NULL THEN SELECT " + T + "_seq.NEXTVAL INTO :NEW.id FROM DUAL; END IF; END;",
+        };
+
+        static void Drop(DBManager m)
+        {
+            try { m.ExecuteNonQuery("DROP TABLE " + T); } catch { }
+            if (m.Kind == "Oracle") try { m.ExecuteNonQuery("DROP SEQUENCE " + T + "_seq"); } catch { }
+        }
 
         public static async Task Run(DBManager m)
         {
@@ -43,6 +55,13 @@ namespace HS.Database.Tests
 
             Drop(m);
             m.ExecuteNonQuery(CreateSQL(kind));
+            if (oracle)
+            {
+                // 트리거 본문의 :NEW 는 매개변수가 아니므로 이름으로 묶지 않고 실행한다
+                var om = (HS.Database.Manager.DBManagerOracle)m;
+                bool bind = om.BindByName; om.BindByName = false;
+                try { foreach (string sql in OracleExtra) m.ExecuteNonQuery(sql); } finally { om.BindByName = bind; }
+            }
             try
             {
                 // 매개변수 (한글, 따옴표, 날짜, BLOB) 와 새 행 번호
