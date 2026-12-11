@@ -140,19 +140,23 @@ namespace HS.Database.Tests
     /// <summary>실제 서버: 환경변수 HSDB_TEST_종류 = "서버;포트;아이디;비밀번호;DB" (Oracle 은 끝에 ";서비스 이름" 을 더) 가 있을 때만 돈다 (없으면 그냥 지나간다).</summary>
     public class ServerTests
     {
-        static async Task Run(string Kind)
+        static DBManager Open(string Kind)
         {
             string env = Environment.GetEnvironmentVariable("HSDB_TEST_" + Kind.ToUpperInvariant());
-            if (string.IsNullOrEmpty(env)) return;
+            if (string.IsNullOrEmpty(env)) return null;
             var s = env.Split(';');
             var param = new Dictionary<string, string> { { "Port", s[1] } };
             if (s.Length > 5) param["SERVICE_NAME"] = s[5];
-            using (var m = DBProvider.Get(Kind).Connect(s[0], s[2], s[3], s[4], 10, param))
-            {
-                await DbScenario.Run(m);
-                if (Kind == "Oracle") ExtensionTests.RunOracle(m);
-            }
+            return DBProvider.Get(Kind).Connect(s[0], s[2], s[3], s[4], 10, param);
         }
+
+        static async Task Run(string Kind)
+        {
+            using (var m = Open(Kind)) if (m != null) await DbScenario.Run(m);
+        }
+
+        /// <summary>Extension (특성으로 표 다루기, 쪽 나누기) 을 Oracle 에서.</summary>
+        [Fact] public void Oracle_Extension() { using (var m = Open("Oracle")) if (m != null) ExtensionTests.RunOracle(m); }
 
         [Fact] public Task MSSQL() => Run("MSSQL");
         [Fact] public Task MySQL() => Run("MySQL");
