@@ -16,7 +16,7 @@ namespace HS.Database
     /// <summary>결과의 지금 줄을 값 하나로 바꾼다.</summary>
     public delegate T DBRowMapper<T>(DBResult Row);
 
-    public abstract class DBManager : IDisposable
+    public abstract partial class DBManager : IDisposable
     {
         public abstract DBConnection Connector { get; }
         public virtual string Kind { get { return Dialect.Kind; } }

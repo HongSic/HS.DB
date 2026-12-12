@@ -143,6 +143,21 @@ namespace HS.Database.Tests
                 Assert.Null(m.QueryFirst($"SELECT name FROM {T} WHERE id = -1", row => row.Get<string>(0)));
                 Assert.Null(m.ExecuteOnce<int?>($"SELECT num FROM {T} WHERE id = -1"));
 
+                // 객체 매개변수 ("@이름" / ":이름" 을 이 DB 의 접두어로, 목록 펼치기) + 줄을 객체로
+                var items = m.Query<ScenarioRow>($"SELECT id, name, at, num FROM {T} WHERE id IN @ids AND id >= @min ORDER BY id", new { ids = new[] { 1, 3, 99 }, min = 1 });
+                Assert.Equal(2, items.Count);
+                Assert.Equal(1, items[0].Id);
+                Assert.Equal("O'Brien 한글", items[0].Name);
+                Assert.Equal(1.5, items[0].Num);
+                Assert.NotNull(items[0].At);
+                Assert.Equal(3, items[1].Id);
+                Assert.Empty(m.Query<int>($"SELECT id FROM {T} WHERE id IN @ids", new { ids = new int[0] }));
+                Assert.Equal(new[] { 3 }, await m.QueryAsync<int>($"SELECT id FROM {T} WHERE id > :id", new { id = 1 }));
+                Assert.Equal(3L, m.ExecuteScalar<long>($"SELECT MAX(id) FROM {T} WHERE name <> @n", new { n = "없음" }));
+                Assert.Equal(1, m.ExecuteNonQuery($"UPDATE {T} SET num = num WHERE id = @id", new { id = 3, unused = 0 }));
+                Assert.Equal(3, m.QuerySingle<ScenarioRow>($"SELECT id FROM {T} WHERE id = @id", new { id = 3 }).Id);
+                Assert.Null(await m.QueryFirstAsync<ScenarioRow>($"SELECT id FROM {T} WHERE id = @id", new { id = -1 }));
+
                 // 쪽 나누기: id 1, 3 중 둘째
                 using (var r = await m.ExecuteAsync(m.ApplyLimitBuild($"SELECT id FROM {T} ORDER BY id", 1, 1)))
                 {
@@ -184,5 +199,14 @@ namespace HS.Database.Tests
                 Drop(m);
             }
         }
+    }
+
+    /// <summary>공통 시나리오의 표 한 줄 (객체로 읽기 시험).</summary>
+    public class ScenarioRow
+    {
+        public long Id { get; set; }
+        public string Name { get; set; }
+        public DateTime? At { get; set; }
+        public double? Num { get; set; }
     }
 }

@@ -35,6 +35,22 @@ using (DBTransaction tx = db.BeginTransaction()) // Commit 없이 닫히면 되�
 - 명령 시간 제한: `factory.CommandTimeout`, `db.CommandTimeout`. 취소: `CancellationToken` 을 받는 `...Async`
 - 특성으로 표 다루기: `HS.Database.Extension` (`[SQLTable]`, `[SQLColumn]`, `db.SQLInsert(obj)`, `db.SQLQuery<T>()`)
 
+## 객체로 주고 객체로 받기
+Dapper 처럼 매개변수를 객체로 주고 결과를 객체로 받습니다. 기존 `Execute` / `ExecuteNonQuery` / `ExecuteOnce` 를 거치므로 트랜잭션, 시간 제한, DB 별 우회가 그대로 적용됩니다.
+```csharp
+List<User> users = db.Query<User>("SELECT id, user_name, age FROM users WHERE age >= @age AND kind IN @kinds",
+                                  new { age = 20, kinds = new[] { 1, 2 } });
+User one   = db.QueryFirst<User>("SELECT * FROM users WHERE id = @id", new { id = 7 });   // 없으면 null
+long count = db.ExecuteScalar<long>("SELECT COUNT(*) FROM users");
+int rows   = db.ExecuteNonQuery("UPDATE users SET age = @age WHERE id = @id", new { id = 7, age = 31 });
+foreach (User u in db.QueryLazy<User>("SELECT * FROM big_table")) { }                      // 모으지 않고 하나씩
+```
+- 매개변수 (`DBBinder`): 익명 형식 / 객체 / `IDictionary` / `DBParam`. SQL 의 `@이름` 과 `:이름` 을 그 DB 의 접두어로 바꾸므로 한 SQL 을 여러 DB 에 씁니다. 목록은 `(@이름0, @이름1 …)` 로 펼치고 빈 목록은 `(NULL)` 이 됩니다. SQL 에 없는 속성은 보내지 않습니다. 형식이 필요한 NULL 은 값 자리에 `new DBParamSQL(null, null, DbType.Binary)` 를 넣습니다.
+- 결과 (`DBMap`): 열 이름과 같은 속성 · 필드에 넣습니다. 대소문자와 밑줄은 무시합니다 (`user_name` → `UserName`). 수 / 글자 / 날짜 같은 형식은 첫 칸, `Dictionary<string, object>` 는 열 이름 → 값입니다. 매개변수 없는 생성자가 없으면 생성자 인수 이름으로 맞춥니다.
+- `QueryFirst` 는 줄이 없으면 기본값을 돌려줍니다 (Dapper 의 `QueryFirstOrDefault`). 꼭 한 줄이어야 하면 `QuerySingle` 을 씁니다.
+- ADO.NET 과 같은 이름: `ExecuteScalar` (= `ExecuteOnce`), `ExecuteReader` (= `Execute`), 결과의 `GetInt32` / `GetString` / `GetOrdinal` / `FieldCount` / `IsDBNull` 등.
+- 없는 것: 여러 결과 묶음 (`QueryMultiple`), 여러 표를 한 줄에서 나눠 담기 (multi-mapping), 저장 프로시저의 출력값을 객체로 받기. 출력값은 `DBParamSQL` 의 `Direction` 과 `OutputValue` 를 씁니다.
+
 ## 시험
 `HS.Database.Tests` — SQLite 로 늘 돌고, 다른 DB 는 환경변수 `HSDB_TEST_MSSQL` / `MYSQL` / `POSTGRESQL` / `ORACLE` = `서버;포트;아이디;비밀번호;DB` 가 있을 때만 돕니다 (표 `hsdb_test` 를 만들고 지움). Oracle 은 끝에 `;서비스 이름` 을 더 씁니다.
 
