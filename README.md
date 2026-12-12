@@ -49,7 +49,11 @@ foreach (User u in db.QueryLazy<User>("SELECT * FROM big_table")) { }           
 - 결과 (`DBMap`): 열 이름과 같은 속성 · 필드에 넣습니다. 대소문자와 밑줄은 무시합니다 (`user_name` → `UserName`). 수 / 글자 / 날짜 같은 형식은 첫 칸, `Dictionary<string, object>` 는 열 이름 → 값입니다. 매개변수 없는 생성자가 없으면 생성자 인수 이름으로 맞춥니다.
 - `QueryFirst` 는 줄이 없으면 기본값을 돌려줍니다 (Dapper 의 `QueryFirstOrDefault`). 꼭 한 줄이어야 하면 `QuerySingle` 을 씁니다.
 - ADO.NET 과 같은 이름: `ExecuteScalar` (= `ExecuteOnce`), `ExecuteReader` (= `Execute`), 결과의 `GetInt32` / `GetString` / `GetOrdinal` / `FieldCount` / `IsDBNull` 등.
-- 없는 것: 여러 결과 묶음 (`QueryMultiple`), 여러 표를 한 줄에서 나눠 담기 (multi-mapping), 저장 프로시저의 출력값을 객체로 받기. 출력값은 `DBParamSQL` 의 `Direction` 과 `OutputValue` 를 씁니다.
+- 여러 결과 묶음: `using (var multi = db.QueryMultiple("SELECT …; SELECT …", param)) { multi.ReadFirst<User>(); multi.Read<Order>(); }`. Oracle 은 명령 하나에 SELECT 를 여럿 넣을 수 없습니다.
+- 한 줄을 여러 객체로 (JOIN): `db.Query<Order, User, Order>(sql, (o, u) => { o.User = u; return o; }, param, "id")`. 끝의 값은 다음 객체가 시작하는 열 이름이고, 그 구간이 모두 NULL 이면 그 객체는 null 입니다 (LEFT JOIN). 세 객체까지 됩니다.
+- 여러 건 실행: `db.ExecuteMany("INSERT … VALUES (@a, @b)", 목록)`. 항목마다 한 번씩 실행하고 줄 수를 더합니다. 트랜잭션은 따로 열지 않습니다.
+- 열 이름이 속성 이름과 다르면 `[SQLColumn("열 이름")]` 을 붙입니다.
+- 없는 것: 저장 프로시저의 출력값을 객체로 받기. 출력값은 `DBParamSQL` 의 `Direction` 과 `OutputValue` 를 씁니다.
 
 ## 시험
 `HS.Database.Tests` — SQLite 로 늘 돌고, 다른 DB 는 환경변수 `HSDB_TEST_MSSQL` / `MYSQL` / `POSTGRESQL` / `ORACLE` = `서버;포트;아이디;비밀번호;DB` 가 있을 때만 돕니다 (표 `hsdb_test` 를 만들고 지움). Oracle 은 끝에 `;서비스 이름` 을 더 씁니다.

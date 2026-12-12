@@ -42,6 +42,12 @@ namespace HS.Database.Result
             return null;
         }
 
+        /// <summary>
+        /// 다음 결과 묶음으로 (명령 하나에 SELECT 가 여럿일 때 — DbDataReader.NextResult). 더 없으면 false.
+        /// 넘어가면 <see cref="Columns"/> 가 새 묶음의 것으로 바뀐다. 지원하지 않는 결과는 늘 false.
+        /// </summary>
+        public virtual bool NextResult() { return false; }
+
         #region foreach
         public IEnumerator<DBResult> GetEnumerator() { while (MoveNext()) yield return this; }
         IEnumerator IEnumerable.GetEnumerator() { return GetEnumerator(); }

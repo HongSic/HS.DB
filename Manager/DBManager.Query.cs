@@ -8,6 +8,11 @@ using System.Threading.Tasks;
 
 namespace HS.Database
 {
+    /// <summary>한 줄에서 나눠 읽은 두 객체를 하나로 묶는다 (<see cref="DBManager.Query{T1, T2, TResult}"/>).</summary>
+    public delegate TResult DBJoin<T1, T2, TResult>(T1 First, T2 Second);
+    /// <summary>한 줄에서 나눠 읽은 세 객체를 하나로 묶는다.</summary>
+    public delegate TResult DBJoin<T1, T2, T3, TResult>(T1 First, T2 Second, T3 Third);
+
     // 객체로 매개변수 주기 + 줄을 객체로 읽기 (Dapper 식), ADO.NET 과 같은 이름 (ExecuteScalar / ExecuteReader).
     // 모두 기존 Execute / ExecuteNonQuery / ExecuteOnce 를 거치므로 트랜잭션, 시간 제한, DB 별 우회 (Oracle 10g LOB 등) 가 그대로 적용된다.
     public abstract partial class DBManager
@@ -92,8 +97,101 @@ namespace HS.Database
         }
         #endregion
 
+        #region 여러 결과 묶음 / 한 줄을 여러 객체로 / 여러 건 실행
+        /// <summary>
+        /// SELECT 가 여럿인 명령을 실행하고 결과 묶음을 차례로 읽는다 (<see cref="DBMultiResult"/>). 닫는 것은 받은 쪽.
+        /// </summary>
+        public virtual DBMultiResult QueryMultiple(string SQLQuery, object Param = null) => new DBMultiResult(Execute(SQLQuery, Param));
+
+        /// <summary>
+        /// 한 줄을 두 객체로 나눠 읽고 Map 으로 묶는다 (JOIN 결과 — Dapper 의 multi-mapping).
+        /// <code>db.Query&lt;Order, User, Order&gt;("SELECT o.*, u.* FROM orders o JOIN users u ON u.id = o.user_id", (o, u) =&gt; { o.User = u; return o; })</code>
+        /// </summary>
+        /// <param name="SplitOn">둘째 객체가 시작하는 열 이름 (둘째 열부터 찾는다, 대소문자 구분 안 함). 그 구간이 모두 NULL 이면 둘째는 null (LEFT JOIN).</param>
+        public virtual List<TResult> Query<T1, T2, TResult>(string SQLQuery, DBJoin<T1, T2, TResult> Map, object Param = null, string SplitOn = "id")
+        {
+            if (Map == null) throw new ArgumentNullException(nameof(Map));
+            var list = new List<TResult>();
+            using (var result = Execute(SQLQuery, Param))
+            {
+                DBRowMapper<T1> first = null; DBRowMapper<T2> second = null;
+                while (result.MoveNext())
+                {
+                    if (first == null)
+                    {
+                        int[] at = Split(result, SplitOn, 1);
+                        first = DBMap.For<T1>(result, 0, at[0], false);
+                        second = DBMap.For<T2>(result, at[0], result.ColumnsCount - at[0], true);
+                    }
+                    list.Add(Map(first(result), second(result)));
+                }
+            }
+            return list;
+        }
+        /// <summary>한 줄을 세 객체로. SplitOn 은 둘째 · 셋째가 시작하는 열 이름 ("id" 하나면 둘 다 그 이름, 다르면 "id,code" 처럼 쉼표로).</summary>
+        public virtual List<TResult> Query<T1, T2, T3, TResult>(string SQLQuery, DBJoin<T1, T2, T3, TResult> Map, object Param = null, string SplitOn = "id")
+        {
+            if (Map == null) throw new ArgumentNullException(nameof(Map));
+            var list = new List<TResult>();
+            using (var result = Execute(SQLQuery, Param))
+            {
+                DBRowMapper<T1> first = null; DBRowMapper<T2> second = null; DBRowMapper<T3> third = null;
+                while (result.MoveNext())
+                {
+                    if (first == null)
+                    {
+                        int[] at = Split(result, SplitOn, 2);
+                        first = DBMap.For<T1>(result, 0, at[0], false);
+                        second = DBMap.For<T2>(result, at[0], at[1] - at[0], true);
+                        third = DBMap.For<T3>(result, at[1], result.ColumnsCount - at[1], true);
+                    }
+                    list.Add(Map(first(result), second(result), third(result)));
+                }
+            }
+            return list;
+        }
+        /// <summary>나눌 자리 (열 번호) 를 찾는다.</summary>
+        static int[] Split(DBResult Result, string SplitOn, int Count)
+        {
+            string[] names = (string.IsNullOrEmpty(SplitOn) ? "id" : SplitOn).Split(',');
+            var at = new int[Count];
+            int from = 1;
+            for (int k = 0; k < Count; k++)
+            {
+                string name = names[Math.Min(k, names.Length - 1)].Trim();
+                int found = -1;
+                for (int i = from; i < Result.ColumnsCount; i++)
+                    if (string.Equals(Result.Columns[i].Name, name, StringComparison.OrdinalIgnoreCase)) { found = i; break; }
+                if (found < 0) throw new ArgumentException("나눌 열을 찾지 못했습니다: " + name + " (SplitOn 에 다음 객체가 시작하는 열 이름을 줍니다)", nameof(SplitOn));
+                at[k] = found;
+                from = found + 1;
+            }
+            return at;
+        }
+
+        /// <summary>
+        /// 같은 명령을 항목마다 한 번씩 실행하고 영향받은 줄 수를 더한다 (여러 줄 INSERT 등). 항목은 매개변수 객체 (익명 형식 / 객체 / IDictionary).
+        /// 트랜잭션은 따로 열지 않는다 — 한꺼번에 되거나 말아야 하면 <see cref="BeginTransaction()"/> 안에서 부른다.
+        /// </summary>
+        public virtual int ExecuteMany(string SQLQuery, System.Collections.IEnumerable Items)
+        {
+            if (Items == null) throw new ArgumentNullException(nameof(Items));
+            int total = 0;
+            foreach (object item in Items) total += ExecuteNonQuery(SQLQuery, item);
+            return total;
+        }
+        #endregion
+
 #if !NET20
         #region 비동기
+        public virtual async Task<DBMultiResult> QueryMultipleAsync(string SQLQuery, object Param = null, CancellationToken Cancel = default(CancellationToken)) => new DBMultiResult(await ExecuteAsync(SQLQuery, Param, Cancel).ConfigureAwait(false));
+        public virtual async Task<int> ExecuteManyAsync(string SQLQuery, System.Collections.IEnumerable Items, CancellationToken Cancel = default(CancellationToken))
+        {
+            if (Items == null) throw new ArgumentNullException(nameof(Items));
+            int total = 0;
+            foreach (object item in Items) total += await ExecuteNonQueryAsync(SQLQuery, item, Cancel).ConfigureAwait(false);
+            return total;
+        }
         public virtual Task<DBResult> ExecuteAsync(string SQLQuery, object Param, CancellationToken Cancel = default(CancellationToken)) { var b = Bind(SQLQuery, Param); return ExecuteAsync(b.SQL, Cancel, b.Params); }
         public virtual Task<int> ExecuteNonQueryAsync(string SQLQuery, object Param, CancellationToken Cancel = default(CancellationToken)) { var b = Bind(SQLQuery, Param); return ExecuteNonQueryAsync(b.SQL, Cancel, b.Params); }
         public virtual Task<object> ExecuteOnceAsync(string SQLQuery, object Param, CancellationToken Cancel = default(CancellationToken)) { var b = Bind(SQLQuery, Param); return ExecuteOnceAsync(b.SQL, Cancel, b.Params); }

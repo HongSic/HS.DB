@@ -124,6 +124,90 @@ namespace HS.Database.Tests
             }
         }
 
+        public class Order
+        {
+            public long Id { get; set; }
+            [HS.Database.Extension.Attributes.SQLColumn("order_title")]
+            public string Title { get; set; }             // 열 이름을 특성으로
+            public long PersonId { get; set; }
+            public Person Owner { get; set; }
+            public Tag Tag { get; set; }
+        }
+        public class Tag { public string Code { get; set; } public string Label { get; set; } }
+
+        [Fact]
+        public async Task 여러_묶음_여러_객체_여러_건()
+        {
+            using (var m = await OpenAsync())
+            {
+                Fill(m);
+                m.ExecuteNonQuery("CREATE TABLE orders (id INTEGER PRIMARY KEY, order_title TEXT, person_id INTEGER, tag_code TEXT)");
+                m.ExecuteNonQuery("CREATE TABLE tags (code TEXT PRIMARY KEY, label TEXT)");
+
+                // 여러 건 실행 (트랜잭션 안에서)
+                using (var tx = m.BeginTransaction())
+                {
+                    Assert.Equal(3, m.ExecuteMany("INSERT INTO orders (order_title, person_id, tag_code) VALUES (@title, @person, @tag)", new object[]
+                    {
+                        new { title = "첫 주문", person = 1, tag = "A" },
+                        new { title = "둘째", person = 1, tag = (string)null },
+                        new Dictionary<string, object> { { "title", "주인 없음" }, { "person", 99 }, { "tag", "B" } },
+                    }));
+                    Assert.Equal(2, await m.ExecuteManyAsync("INSERT INTO tags (code, label) VALUES (@code, @label)", new List<Tag> { new Tag { Code = "A", Label = "급함" }, new Tag { Code = "B", Label = "보통" } }));
+                    tx.Commit();
+                }
+
+                // 특성으로 적은 열 이름
+                var orders = m.Query<Order>("SELECT * FROM orders ORDER BY id");
+                Assert.Equal(new[] { "첫 주문", "둘째", "주인 없음" }, orders.Select(o => o.Title).ToArray());
+                Assert.Equal(1, orders[0].PersonId);
+
+                // 여러 결과 묶음
+                using (var multi = m.QueryMultiple("SELECT * FROM people WHERE id = @id; SELECT * FROM orders WHERE person_id = @id ORDER BY id; SELECT COUNT(*) FROM tags", new { id = 1 }))
+                {
+                    Assert.Equal("kim", multi.ReadFirst<Person>().UserName);
+                    Assert.Equal(2, multi.Read<Order>().Count);
+                    Assert.False(multi.IsConsumed);
+                    Assert.Equal(2L, multi.ReadSingle<long>());
+                    Assert.Throws<InvalidOperationException>(() => multi.Read<int>()); // 더 없음
+                    Assert.True(multi.IsConsumed);
+                }
+                using (var multi = await m.QueryMultipleAsync("SELECT id FROM people ORDER BY id; SELECT code FROM tags ORDER BY code"))
+                {
+                    Assert.Equal(new long[] { 1, 2, 3 }, multi.Read<long>());
+                    Assert.Equal(new[] { "A", "B" }, multi.Read<string>());
+                }
+                Assert.Equal(3L, m.ExecuteScalar<long>("SELECT COUNT(*) FROM people")); // 닫힌 뒤 다음 질의
+
+                // 한 줄을 두 객체로 (LEFT JOIN 의 짝 없는 쪽은 null)
+                var joined = m.Query<Order, Person, Order>(
+                    "SELECT o.id, o.order_title, o.person_id, p.id, p.user_name, p.age FROM orders o LEFT JOIN people p ON p.id = o.person_id WHERE o.id <= @max ORDER BY o.id",
+                    (o, p) => { o.Owner = p; return o; }, new { max = 3 });
+                Assert.Equal(3, joined.Count);
+                Assert.Equal("kim", joined[0].Owner.UserName);
+                Assert.Equal(30, joined[0].Owner.Age);
+                Assert.Equal(1, joined[0].Id);
+                Assert.Null(joined[2].Owner);
+                Assert.Equal("주인 없음", joined[2].Title);
+
+                // 세 객체로, 나눌 열 이름이 서로 다름
+                var three = m.Query<Order, Person, Tag, Order>(
+                    "SELECT o.id, o.order_title, p.id, p.user_name, t.code, t.label FROM orders o LEFT JOIN people p ON p.id = o.person_id LEFT JOIN tags t ON t.code = o.tag_code ORDER BY o.id",
+                    (o, p, t) => { o.Owner = p; o.Tag = t; return o; }, null, "id, code");
+                Assert.Equal("급함", three[0].Tag.Label);
+                Assert.Equal("kim", three[0].Owner.UserName);
+                Assert.Null(three[1].Tag);
+                Assert.Equal("kim", three[1].Owner.UserName);
+                Assert.Null(three[2].Owner);
+                Assert.Equal("보통", three[2].Tag.Label);
+
+                // 값 하나짜리 형식과 섞기, 나눌 열이 없으면 알려 줌
+                var counts = m.Query<string, long, string>("SELECT p.user_name, COUNT(o.id) AS n FROM people p LEFT JOIN orders o ON o.person_id = p.id GROUP BY p.user_name ORDER BY p.user_name", (name, n) => name + "=" + n, null, "n");
+                Assert.Equal(new[] { "O'Brien 한글=0", "kim=2", "lee=0" }, counts.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+                Assert.Throws<ArgumentException>(() => m.Query<Order, Person, Order>("SELECT o.id, o.order_title FROM orders o", (o, p) => o, null, "none"));
+            }
+        }
+
         [Fact]
         public async Task ADO_NET_과_같은_이름으로_읽기()
         {

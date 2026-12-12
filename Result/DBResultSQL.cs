@@ -12,7 +12,10 @@ namespace HS.Database.Result
         public DBResultSQL(DbDataReader Reader)
         {
             this.Reader = Reader;
-
+            LoadColumns();
+        }
+        void LoadColumns()
+        {
             _ColumnsCount = Reader.FieldCount;
 
             _Columns = new DBColumn[_ColumnsCount];
@@ -48,6 +51,13 @@ namespace HS.Database.Result
 
         public override bool MoveNext() { bool read = Reader.Read(); if (read) Offset++; return read; }
         public override void Reset() { throw new NotSupportedException(); }
+        public override bool NextResult()
+        {
+            if (!Reader.NextResult()) return false;
+            LoadColumns();
+            Offset = -1;
+            return true;
+        }
 
         public override void Dispose()
         {
